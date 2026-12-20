@@ -64,6 +64,7 @@ test("save a finished workout as a routine", async ({ page }) => {
   await finishWorkout(page, "Core");
   await page.getByTestId("workout-options").click();
   await page.getByRole("button", { name: "Save as routine" }).click();
+  await expect(page.getByText("Saved as a new routine")).toBeVisible();
   await page.goto("/workout/");
   await expect(page.getByTestId("routine-card")).toContainText("Core");
 });
