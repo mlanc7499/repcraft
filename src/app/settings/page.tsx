@@ -3,13 +3,14 @@ import * as React from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import { Cloud, Database, Download, FileJson, FileSpreadsheet, HardDrive, History, Moon, RotateCcw, Shield, Trash2, Upload, Heart } from "lucide-react";
+import { Cloud, Database, Download, FileJson, FileSpreadsheet, HardDrive, History, Moon, RotateCcw, Shield, Trash2, Upload, Heart, Link2 } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, SectionTitle, Segmented } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import { Select } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
+import { applyRelink, planRelink, type RelinkPlan } from "@/lib/relink";
 import { useConfirm } from "@/components/ui/dialog";
 import { useSettings, getSettingsSnapshot, DEFAULT_SETTINGS, type Theme } from "@/store/settings";
 import { createBackup, parseBackup, restoreBackup, snapshot, workoutsToCSV, type Backup, type ImportMode } from "@/lib/backup";
@@ -40,6 +41,21 @@ export default function SettingsPage() {
   const csvRef = React.useRef<HTMLInputElement>(null);
   const [pending, setPending] = React.useState<Backup | null>(null);
   const [hevy, setHevy] = React.useState<HevyImportPreview | null>(null);
+  const [relink, setRelink] = React.useState<RelinkPlan | null>(null);
+  const openRelink = async () => {
+    const plan = await planRelink();
+    if (!plan.links.length && !plan.borrows.length) toast.success("All your custom exercises are already as linked as they can be");
+    else setRelink(plan);
+  };
+  const doRelink = async () => {
+    if (!relink) return;
+    setBusy(true);
+    try {
+      const r = await applyRelink(relink);
+      toast.success(`Linked ${r.linked} exercise${r.linked === 1 ? "" : "s"} to the library${r.borrowed ? `, added pictures to ${r.borrowed}` : ""}`);
+      setRelink(null);
+    } finally { setBusy(false); }
+  };
   const [busy, setBusy] = React.useState(false);
   const [includePhotos, setIncludePhotos] = React.useState(true);
   const snapshots = useLiveQuery(() => db.backups.orderBy("createdAt").reverse().toArray(), []);
@@ -161,6 +177,7 @@ export default function SettingsPage() {
         <Card className="divide-y divide-border">
           <button onClick={() => jsonRef.current?.click()} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-surface-2"><Upload className="h-5 w-5 text-accent" /><div><div className="text-[15px]">Restore from backup (JSON)</div><div className="text-[12px] text-muted">Validated before anything is written</div></div></button>
           <button onClick={() => csvRef.current?.click()} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-surface-2" data-testid="import-hevy"><Download className="h-5 w-5 text-accent" /><div><div className="text-[15px]">Import Hevy workout history (CSV)</div><div className="text-[12px] text-muted">In Hevy: Profile → Settings → Export &amp; Import Data → Export Workouts</div></div></button>
+          <button onClick={openRelink} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-surface-2" data-testid="relink-exercises"><Link2 className="h-5 w-5 text-accent" /><div><div className="text-[15px]">Link custom exercises to the library</div><div className="text-[12px] text-muted">Gives imported exercises pictures and instructions</div></div></button>
         </Card>
         <input ref={jsonRef} type="file" accept="application/json,.json" hidden onChange={(e) => { onJSON(e.target.files?.[0]); e.target.value = ""; }} />
         <input ref={csvRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => { onCSV(e.target.files?.[0]); e.target.value = ""; }} data-testid="hevy-file" />
@@ -219,6 +236,27 @@ export default function SettingsPage() {
             <Button className="w-full" disabled={busy} onClick={() => doRestore("merge")} data-testid="restore-merge">Merge with my data</Button>
             <Button className="w-full" variant="destructive" disabled={busy} onClick={() => doRestore("replace")}>Replace my data</Button>
             <p className="text-center text-[12px] text-muted">Merge keeps the newest version of any item that exists in both. A safety snapshot is created before either option.</p>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={!!relink} onOpenChange={(o) => !o && setRelink(null)} title="Link to Library">
+        {relink && (
+          <div className="space-y-3 px-4 pb-6" data-testid="relink-preview">
+            {relink.links.length > 0 && (
+              <div className="rounded-2xl bg-surface-2 p-4 text-[14px]">
+                <p className="mb-2 font-semibold">Merge into the library exercise ({relink.links.length})</p>
+                <ul className="space-y-1">{relink.links.map((l) => <li key={l.custom.id}>{l.custom.name} <span className="text-muted">→</span> {l.to.name}</li>)}</ul>
+              </div>
+            )}
+            {relink.borrows.length > 0 && (
+              <div className="rounded-2xl bg-surface-2 p-4 text-[14px]">
+                <p className="mb-2 font-semibold">Keep, but add pictures from ({relink.borrows.length})</p>
+                <ul className="space-y-1">{relink.borrows.map((b) => <li key={b.custom.id}>{b.custom.name} <span className="text-muted">←</span> {b.from.name}</li>)}</ul>
+              </div>
+            )}
+            <p className="text-[12px] text-muted">Your history moves with each exercise. A snapshot is saved first, so you can undo this from Local snapshots.</p>
+            <Button className="w-full" disabled={busy} onClick={doRelink} data-testid="confirm-relink">Link {relink.links.length + relink.borrows.length} exercises</Button>
           </div>
         )}
       </Sheet>

@@ -62,12 +62,12 @@ export function BarTrend({ data, fmt, height = 180, testId }: { data: Point[]; f
 }
 
 /** Horizontal labelled bars (muscle distribution, frequency). Values are printed, so no tooltip needed. */
-export function HBarList({ items, fmt, max }: { items: { label: string; value: number }[]; fmt: (v: number) => string; max?: number }) {
+export function HBarList({ items, fmt, max }: { items: { label: string; value: number; key?: string }[]; fmt: (v: number) => string; max?: number }) {
   const m = max ?? Math.max(1, ...items.map((i) => i.value));
   return (
     <div className="space-y-2.5">
       {items.map((i) => (
-        <div key={i.label} className="flex items-center gap-3 text-[13px]" title={`${i.label}: ${fmt(i.value)}`}>
+        <div key={i.key ?? i.label} className="flex items-center gap-3 text-[13px]" title={`${i.label}: ${fmt(i.value)}`}>
           <div className="w-28 shrink-0 truncate">{i.label}</div>
           <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-accent" style={{ width: `${(i.value / m) * 100}%` }} /></div>
           <div className="w-14 text-right tabular text-muted">{fmt(i.value)}</div>

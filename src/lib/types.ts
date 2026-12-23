@@ -158,7 +158,7 @@ export interface ProgressPhoto {
 export interface LocalBackup {
   id: string;
   createdAt: number;
-  reason: "auto" | "pre-import" | "manual";
+  reason: "auto" | "pre-import" | "pre-relink" | "manual";
   json: string;
   sizeBytes: number;
 }

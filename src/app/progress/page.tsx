@@ -30,7 +30,7 @@ import type { MeasurementType, ProgressPhoto, Workout } from "@/lib/types";
 type Tab = "overview" | "exercises" | "body" | "photos" | "calendar";
 
 function Overview({ workouts }: { workouts: Workout[] }) {
-  const { lookup, map } = useExercises();
+  const { lookup, map, loading: exLoading } = useExercises();
   const { weightUnit: wu, weekStartsOn } = useSettings();
   const [period, setPeriod] = React.useState<"week" | "month">("week");
   const [metric, setMetric] = React.useState<"workouts" | "durationSec" | "volume" | "sets">("workouts");
@@ -87,7 +87,7 @@ function Overview({ workouts }: { workouts: Workout[] }) {
 
       <SectionTitle>Most frequent exercises</SectionTitle>
       <Card className="p-4">
-        {freq.length ? <HBarList items={freq.map((f) => ({ label: map.get(f.exerciseId)?.name ?? "?", value: f.count }))} fmt={(v) => `${v}×`} /> : <p className="text-center text-sm text-muted">No data yet.</p>}
+        {exLoading ? null : freq.length ? <HBarList items={freq.map((f) => ({ key: f.exerciseId, label: map.get(f.exerciseId)?.name ?? "Unknown exercise", value: f.count }))} fmt={(v) => `${v}×`} /> : <p className="text-center text-sm text-muted">No data yet.</p>}
       </Card>
 
       <SectionTitle action={years.length > 1 ? (

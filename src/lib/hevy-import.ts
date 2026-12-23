@@ -10,6 +10,7 @@ import { parseCSVObjects } from "./csv";
 import { uid } from "./id";
 import { normalizeName, withDerived } from "./repo";
 import { snapshot } from "./backup";
+import { borrowDetails, buildLibraryIndex, resolveImported } from "./exercise-match";
 import { LBS_PER_KG, M_PER_MI } from "./units";
 import type { Exercise, ExerciseType, SetType, Workout, WorkoutExercise } from "./types";
 
@@ -179,6 +180,25 @@ export async function previewHevyCSV(text: string): Promise<HevyImportPreview> {
     // Hevy logs the machine's assistance as the weight of an "(Assisted)" exercise.
     if (/assist/i.test(ex.name) && has("reps") && !has("distance") && !has("duration")) type = "assisted_bodyweight";
     ex.type = type;
+  }
+
+  // Link exercises with no exact name match to their library equivalent where one is clear,
+  // so they get its pictures and instructions; otherwise borrow the details of a close entry.
+  const index = buildLibraryIndex(all);
+  const relink = new Map<string, string>();
+  for (const [key, ex] of [...created]) {
+    const r = resolveImported(ex.name, ex.type, index);
+    if (r.kind === "link") {
+      relink.set(ex.id, r.to.id);
+      matched.add(r.to.id);
+      created.delete(key);
+    } else if (r.kind === "borrow") created.set(key, borrowDetails(ex, r.from));
+  }
+  if (relink.size) {
+    for (let i = 0; i < workouts.length; i++) {
+      const w = workouts[i];
+      workouts[i] = withDerived({ ...w, exercises: w.exercises.map((e) => ({ ...e, exerciseId: relink.get(e.exerciseId) ?? e.exerciseId })) });
+    }
   }
 
   return { workouts, newExercises: [...created.values()], matchedExercises: matched.size, duplicates, rows: rows.length, errors };
