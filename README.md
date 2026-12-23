@@ -93,6 +93,11 @@ duplicates. Only the file you choose is read. No Hevy servers are contacted.
 Note: Hevy's CSV format isn't formally documented. The parser handles the column names and date formats seen in
 Hevy exports. If your file fails to import, the error message names the column or date it couldn't read.
 
+## Accounts and sync (optional)
+Create a free account in Settings → Account (or "Already have an account? Sign in" on the welcome screen)
+to back up your data and sync it across phones. Username and password only, no email; a recovery code is shown once at sign-up.
+The server is a small Cloudflare Worker in `worker/`. Details: [docs/SYNC.md](docs/SYNC.md).
+
 ## Privacy
 
 There are no accounts. Everything a person logs is stored only in their own browser's database (IndexedDB) on

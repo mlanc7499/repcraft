@@ -61,13 +61,55 @@ export class RepcraftDB extends Dexie {
 
 export const SCHEMA_VERSION = 2;
 
+// ---------- Change tracking (for account sync) ----------
+// Every create, update and delete of a synced item is reported to a listener (src/lib/sync.ts),
+// which remembers it until the next sync. Changes that came *from* the server are applied inside
+// `withoutTracking` so they aren't sent back.
+export type SyncKind = "workout" | "routine" | "folder" | "exercise" | "measurement" | "photo" | "profile";
+type ChangeListener = (kind: SyncKind, id: string, deleted: boolean) => void;
+let changeListener: ChangeListener | null = null;
+let muted = 0;
+export function setChangeListener(l: ChangeListener | null) {
+  changeListener = l;
+}
+export async function withoutTracking<T>(fn: () => Promise<T>): Promise<T> {
+  muted++;
+  try { return await fn(); } finally { muted--; }
+}
+export const SYNC_TABLES: [keyof RepcraftDB & string, SyncKind][] = [
+  ["workouts", "workout"], ["routines", "routine"], ["folders", "folder"], ["exercises", "exercise"],
+  ["measurements", "measurement"], ["photos", "photo"],
+];
+function installTracking(d: RepcraftDB) {
+  const report = (kind: SyncKind, id: unknown, deleted: boolean) => {
+    if (!muted && changeListener && typeof id === "string") changeListener(kind, id, deleted);
+  };
+  for (const [table, kind] of SYNC_TABLES) {
+    // Only custom exercises sync; the built-in library is the same on every device.
+    const keep = (obj: unknown) => kind !== "exercise" || Boolean((obj as Exercise | undefined)?.custom);
+    const t = d.table(table);
+    t.hook("creating", (pk, obj) => { if (keep(obj)) report(kind, pk ?? (obj as { id?: string }).id, false); });
+    t.hook("updating", (mods, pk, obj) => { if (keep(obj) || (mods as Partial<Exercise>).custom) report(kind, pk, false); });
+    t.hook("deleting", (pk, obj) => { if (keep(obj)) report(kind, pk, true); });
+  }
+  const kv = d.table("kv");
+  const kvReport = (key: unknown, deleted: boolean) => { if (key === "profile") report("profile", "profile", deleted); };
+  kv.hook("creating", (pk, obj) => kvReport(pk ?? (obj as KV).key, false));
+  kv.hook("updating", (_m, pk) => kvReport(pk, false));
+  kv.hook("deleting", (pk) => kvReport(pk, true));
+}
+
 let _db: RepcraftDB | null = null;
 export function getDb(): RepcraftDB {
-  if (!_db) _db = new RepcraftDB();
+  if (!_db) {
+    _db = new RepcraftDB();
+    installTracking(_db);
+  }
   return _db;
 }
 /** Test helper: replace the database instance. */
 export function setDb(db: RepcraftDB) {
+  installTracking(db);
   _db = db;
 }
 

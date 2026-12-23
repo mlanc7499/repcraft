@@ -10,5 +10,5 @@ ALLOWED_ORIGINS = "https://mlanc7499.github.io,http://localhost:4173,http://loca
 [[d1_databases]]
 binding = "DB"
 database_name = "repcraft-sync"
-database_id = "00000000-0000-0000-0000-000000000000" # replaced at first deploy
+database_id = "386cacdb-06e6-40b0-863d-c42792496ff3"
 migrations_dir = "migrations"

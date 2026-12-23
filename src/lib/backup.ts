@@ -119,13 +119,13 @@ export type Backup = z.infer<typeof backupSchema>;
 
 // ---------- Export ----------
 
-async function blobToDataUrl(b: Blob): Promise<string> {
+export async function blobToDataUrl(b: Blob): Promise<string> {
   const buf = new Uint8Array(await b.arrayBuffer());
   let bin = "";
   for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
   return `data:${b.type || "image/jpeg"};base64,${btoa(bin)}`;
 }
-function dataUrlToBlob(url: string): Blob {
+export function dataUrlToBlob(url: string): Blob {
   const [head, b64] = url.split(",");
   const mime = head.match(/data:(.*?);/)?.[1] || "image/jpeg";
   const bin = atob(b64);

@@ -1,0 +1,30 @@
+# Accounts and sync
+
+Accounts are optional. Without one, everything stays on the device, exactly as before.
+
+## How it works
+- **Server:** `worker/` is a Cloudflare Worker with a D1 (SQLite) database, live at
+  `https://repcraft-sync.repcraft-sync.workers.dev`. Both are on Cloudflare's free tier.
+- **Accounts:** username and password. No email is stored. Passwords are hashed with PBKDF2-SHA256 (100k iterations).
+  On sign-up you get a one-time **recovery code**, the only way to reset a forgotten password.
+  10 wrong passwords lock the account for 15 minutes.
+- **Sessions:** random 256-bit tokens. Only their SHA-256 hash is stored on the server. A session expires after 180 days unused.
+  Resetting the password signs out every device.
+- **Privacy:** every row is keyed by the account's user id. Every query filters on the id taken from
+  the session token, never from the request, so one account can't read or write another's data.
+  Deleting an account deletes all of its rows.
+- **What syncs:** workouts, routines, folders, custom exercises, measurements, progress photos
+  (each under ~1.9 MB), profile, and settings (look, units, timers). The built-in exercise library isn't synced; it ships with the app.
+- **Conflicts:** last edit wins, per item. A local edit that hasn't synced yet is never overwritten by a pull.
+- **When:** on app open, when the app returns to the foreground, when the connection comes back, and 3 s after any change.
+  It also runs from Settings → Account → Sync now.
+
+## Working on the server
+```
+cd worker && npm install
+npm run migrate:local && npm run dev      # local server on :8787
+node test/api.test.mjs                    # 25 end-to-end checks (pass a URL to test another server)
+npm run migrate:remote && npm run deploy  # needs CLOUDFLARE_API_TOKEN
+```
+To build the app against another server, set `NEXT_PUBLIC_SYNC_URL` at build time,
+and add that site's origin to `ALLOWED_ORIGINS` in `worker/wrangler.toml`.

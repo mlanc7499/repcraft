@@ -9,6 +9,7 @@ import { Segmented } from "@/components/ui/misc";
 import { useSettings } from "@/store/settings";
 import { getProfile, setProfile } from "@/lib/repo";
 import { cn } from "@/lib/utils";
+import { AccountSheet } from "@/components/account-sheet";
 
 type Platform = "ios-safari" | "ios-other" | "android" | "desktop";
 
@@ -94,6 +95,7 @@ export function Onboarding() {
   const [step, setStep] = React.useState<StepId>("welcome");
   const [name, setName] = React.useState("");
   const [copied, setCopied] = React.useState(false);
+  const [signingIn, setSigningIn] = React.useState(false);
 
   React.useEffect(() => {
     setPlatform(detectPlatform());
@@ -144,6 +146,11 @@ export function Onboarding() {
             </ul>
           </div>
           <Button size="lg" className="mt-8 w-full" onClick={next} data-testid="onboarding-start">Get started <ArrowRight className="h-4 w-4" /></Button>
+          <button className="mt-4 text-[15px] font-semibold text-accent" onClick={() => setSigningIn(true)} data-testid="onboarding-sign-in">Already have an account? Sign in</button>
+          <AccountSheet open={signingIn} mode="signin" onOpenChange={setSigningIn} onSignedIn={() => {
+            // Your account brings back your workouts, profile, units and look.
+            s.set({ onboarded: true });
+          }} />
         </div>
       )}
 

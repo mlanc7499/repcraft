@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import Link from "next/link";
+import { AccountCard } from "@/components/account-card";
 import { getLook } from "@/lib/looks";
 import { applyRelink, planRelink, type RelinkPlan } from "@/lib/relink";
 import { useConfirm } from "@/components/ui/dialog";
@@ -141,7 +142,10 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" back />
       <PageBody>
-        <SectionTitle className="mt-2">Units</SectionTitle>
+        <SectionTitle className="mt-2">Account</SectionTitle>
+        <AccountCard />
+
+        <SectionTitle>Units</SectionTitle>
         <Card className="divide-y divide-border">
           <Row label="Weight"><Segmented className="w-36" value={s.weightUnit} onChange={(v) => s.set({ weightUnit: v })} options={[{ value: "kg", label: "kg" }, { value: "lbs", label: "lbs" }]} /></Row>
           <Row label="Distance"><Segmented className="w-36" value={s.distanceUnit} onChange={(v) => s.set({ distanceUnit: v })} options={[{ value: "km", label: "km" }, { value: "mi", label: "miles" }]} /></Row>

@@ -12,6 +12,7 @@ import { applyAppearance, computeAppearance } from "@/lib/appearance";
 import { getLook } from "@/lib/looks";
 import { Onboarding } from "@/components/onboarding";
 import { db } from "@/lib/db";
+import { startSync } from "@/lib/sync";
 import { activeWorkoutStore } from "@/store/workout";
 import { remainingSeconds, useRestTimer } from "@/store/timer";
 import { beep, haptic, setHapticsEnabled, unlockAudio } from "@/lib/haptics";
@@ -143,7 +144,11 @@ function useAppInit(setReady: (v: boolean) => void) {
         console.error(e);
         toast.error("Could not open the local database. Private browsing mode may block storage.");
       })
-      .finally(() => !cancelled && setReady(true));
+      .finally(() => {
+        if (cancelled) return;
+        startSync();
+        setReady(true);
+      });
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` }).catch((e) => console.warn("SW registration failed", e));
