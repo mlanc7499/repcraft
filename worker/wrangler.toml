@@ -1,0 +1,14 @@
+# Repcraft sync server (Cloudflare Workers + D1). See docs/SYNC.md.
+name = "repcraft-sync"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Sites allowed to call this server (comma-separated).
+ALLOWED_ORIGINS = "https://mlanc7499.github.io,http://localhost:4173,http://localhost:3000"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "repcraft-sync"
+database_id = "00000000-0000-0000-0000-000000000000" # replaced at first deploy
+migrations_dir = "migrations"
