@@ -61,11 +61,14 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.origin !== self.location.origin) return;
 
-  // App shell: cache-first from the precache, falling back to network.
+  // App shell: cache-first from THIS version's precache, falling back to network.
+  // (A bare caches.match searches the oldest cache first, which served the previous
+  // version's pages after an update, so the app never seemed to update.)
   event.respondWith((async () => {
+    const current = await caches.open(APP_CACHE);
     if (req.mode === "navigate") {
       for (const c of pageCandidates(url)) {
-        const hit = await caches.match(c, { ignoreSearch: true });
+        const hit = (await current.match(c, { ignoreSearch: true })) || (await caches.match(c, { ignoreSearch: true }));
         if (hit) return hit;
       }
       try {
@@ -74,7 +77,8 @@ self.addEventListener("fetch", (event) => {
         return (await caches.match(BASE)) || Response.error();
       }
     }
-    const hit = await caches.match(req, { ignoreSearch: url.pathname.endsWith(".txt") });
+    const opts = { ignoreSearch: url.pathname.endsWith(".txt") };
+    const hit = (await current.match(req, opts)) || (await caches.match(req, opts));
     if (hit) return hit;
     try {
       return await fetch(req);
