@@ -168,6 +168,8 @@ export default function SettingsPage() {
           </Row>
           <Row label="Timer sound" sub="Plays when rest is over (app must be open)"><Switch checked={s.timerSound} onCheckedChange={(v) => s.set({ timerSound: v })} /></Row>
           <RestNotificationsRow />
+          <Row label="Calorie estimates" sub="Rough estimate on finished workouts, from your body details"><Switch checked={s.showCalories} onCheckedChange={(v) => s.set({ showCalories: v })} data-testid="calories-toggle" /></Row>
+          {s.showCalories && <Row label="Usual effort" sub="Vigorous: heavy sets, short rests"><Segmented className="w-44" value={s.calorieEffort} onChange={(v) => s.set({ calorieEffort: v })} options={[{ value: "moderate", label: "Moderate" }, { value: "vigorous", label: "Vigorous" }]} /></Row>}
           <Link href="/settings/health" className="flex items-center gap-3 px-4 py-3 active:bg-surface-2" data-testid="apple-health"><HeartPulse className="h-5 w-5 text-danger" /><div className="flex-1"><div className="text-[15px]">Apple Health</div><div className="text-[12px] text-muted">{s.healthShortcut ? "On · via Shortcuts" : "Send workouts to Health and Fitness"}</div></div><ChevronRight className="h-4 w-4 text-muted" /></Link>
           <Row label="Haptics & vibration" sub="Where the device supports it"><Switch checked={s.vibration} onCheckedChange={(v) => s.set({ vibration: v })} /></Row>
           <Row label="Keep screen awake" sub="During an active workout"><Switch checked={s.keepAwake} onCheckedChange={(v) => s.set({ keepAwake: v })} /></Row>

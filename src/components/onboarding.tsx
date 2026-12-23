@@ -10,6 +10,8 @@ import { useSettings } from "@/store/settings";
 import { getProfile, setProfile } from "@/lib/repo";
 import { cn } from "@/lib/utils";
 import { AccountSheet } from "@/components/account-sheet";
+import { BodyDetailsForm } from "@/components/body-details-form";
+import { saveBodyDetails } from "@/lib/repo";
 
 type Platform = "ios-safari" | "ios-other" | "android" | "desktop";
 
@@ -84,7 +86,7 @@ function InstallSteps({ platform, prompt, onInstalled }: { platform: Platform; p
   );
 }
 
-const STEPS = ["welcome", "install", "profile", "look"] as const;
+const STEPS = ["welcome", "install", "profile", "body", "look"] as const;
 type StepId = (typeof STEPS)[number];
 
 export function Onboarding() {
@@ -190,6 +192,17 @@ export function Onboarding() {
             </div>
           </div>
           <Button size="lg" className="mt-6 w-full" onClick={next} data-testid="onboarding-profile-next">Continue <ArrowRight className="h-4 w-4" /></Button>
+        </div>
+      )}
+
+      {step === "body" && (
+        <div className="flex flex-1 flex-col">
+          <div className="mb-5">
+            <h2 className="text-[28px] font-bold leading-tight">About you</h2>
+            <p className="mt-1.5 text-[15px] text-muted">Used for calorie estimates and your body weight chart. All optional, and you can change it any time in Profile.</p>
+          </div>
+          <BodyDetailsForm initial={{}} saveLabel="Continue" onSave={async (b) => { await saveBodyDetails(b); next(); }}
+            secondary={<button className="w-full py-2 text-[15px] font-semibold text-accent" onClick={next} data-testid="body-skip">Skip for now</button>} />
         </div>
       )}
 

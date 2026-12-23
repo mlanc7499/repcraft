@@ -102,6 +102,12 @@ The server is a small Cloudflare Worker in `worker/`. Details: [docs/SYNC.md](do
 Settings → Rest timer notifications alerts you when rest ends while the phone is locked or you're in another app.
 On iPhone it works in the Home Screen app (iOS 16.4+). No account needed.
 
+## Body details and calorie estimates
+Weight, height, year of birth and sex are asked once during setup (all optional) and editable in Profile → Body.
+Weight is stored as body weight entries, so Progress keeps its history. Finished workouts show an *estimated*
+calorie burn: MET (Compendium of Physical Activities: 3.5 moderate, 6.0 vigorous) × the person's resting rate
+(revised Harris-Benedict) × minutes, or MET × kg × hours with weight only. It ignores heart rate and can be off by 30% or more.
+
 ## Apple Health (optional, iPhone)
 Settings → Apple Health walks you through making a 3-step Apple Shortcut ("Repcraft to Health") once.
 After that, finished workouts get a "Send to Apple Health" button that logs a Traditional Strength Training

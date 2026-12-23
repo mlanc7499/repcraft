@@ -19,8 +19,10 @@ export function workoutMinutes(w: Workout) {
   return Math.max(1, Math.round(workoutDurationSec(w) / 60));
 }
 
-export function healthShortcutUrl(minutes: number) {
-  return `shortcuts://run-shortcut?name=${encodeURIComponent(HEALTH_SHORTCUT_NAME)}&input=text&text=${minutes}`;
+/** The shortcut gets a small JSON dictionary: {"minutes":52,"calories":310}. Calories are 0 when unknown. */
+export function healthShortcutUrl(minutes: number, calories: number | null) {
+  const text = JSON.stringify({ minutes, calories: calories ?? 0 });
+  return `shortcuts://run-shortcut?name=${encodeURIComponent(HEALTH_SHORTCUT_NAME)}&input=text&text=${encodeURIComponent(text)}`;
 }
 
 function sentIds(): Record<string, number> {
@@ -31,11 +33,11 @@ export function healthSentAt(workoutId: string): number | null {
 }
 
 /** Opens Shortcuts to log the workout. Call from a tap. */
-export function sendToHealth(w: Workout) {
+export function sendToHealth(w: Workout, calories: number | null) {
   const ids = sentIds();
   ids[w.id] = Date.now();
   localStorage.setItem(SENT_KEY, JSON.stringify(ids));
-  const url = healthShortcutUrl(workoutMinutes(w));
+  const url = healthShortcutUrl(workoutMinutes(w), calories);
   // Tests replace this to see the link without leaving the page.
   const open = (window as unknown as { __repcraftOpenUrl?: (u: string) => void }).__repcraftOpenUrl;
   if (open) open(url); else window.location.href = url;

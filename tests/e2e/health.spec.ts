@@ -25,7 +25,8 @@ test("Apple Health: setup page, then Send to Apple Health runs the shortcut once
   await finishWorkout(page, "Health Test 2");
   await page.getByTestId("send-to-health").click();
   const opened = () => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
-  expect(await opened()).toEqual(["shortcuts://run-shortcut?name=Repcraft%20to%20Health&input=text&text=1"]);
+  // No body weight yet, so calories are sent as 0.
+  expect(await opened()).toEqual(["shortcuts://run-shortcut?name=Repcraft%20to%20Health&input=text&text=" + encodeURIComponent('{"minutes":1,"calories":0}')]);
   await expect(page.getByTestId("send-to-health")).toHaveText(/Sent to Health/);
 
   // Sending again asks first, so Health doesn't get duplicates by accident.

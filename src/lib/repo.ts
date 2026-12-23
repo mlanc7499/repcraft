@@ -1,3 +1,4 @@
+import type { BodyDetails, Sex } from "./calories";
 import { db, kvGet, kvSet } from "./db";
 import { uid } from "./id";
 import type {
@@ -273,12 +274,44 @@ export interface Profile {
   name: string;
   bio?: string;
   avatar?: string | null; // data URL (small, resized)
+  /** Body details, all optional. Weight is kept as bodyweight measurements so it has a history. */
+  heightCm?: number | null;
+  birthYear?: number | null;
+  sex?: Sex | null;
 }
 export async function getProfile(): Promise<Profile> {
   return kvGet<Profile>("profile", { name: "Athlete" });
 }
 export async function setProfile(p: Profile) {
   await kvSet("profile", p);
+}
+
+/** Body weight on a date: the latest entry on or before it, else the earliest one after it. */
+export async function bodyweightOn(date = Date.now()): Promise<number | null> {
+  const all = await getMeasurements("bodyweight");
+  if (!all.length) return null;
+  const endOfDay = date + 24 * 3600_000;
+  const before = all.filter((m) => m.date <= endOfDay);
+  return (before.length ? before[before.length - 1] : all[0]).value;
+}
+
+export async function getBodyDetails(date = Date.now()): Promise<BodyDetails> {
+  const [p, weightKg] = await Promise.all([getProfile(), bodyweightOn(date)]);
+  return { weightKg, heightCm: p.heightCm ?? null, birthYear: p.birthYear ?? null, sex: p.sex ?? null };
+}
+
+/** Saves body details. A new weight is added as a bodyweight entry (so Progress keeps its history). */
+export async function saveBodyDetails(b: BodyDetails) {
+  const p = await getProfile();
+  await setProfile({ ...p, heightCm: b.heightCm ?? null, birthYear: b.birthYear ?? null, sex: b.sex ?? null });
+  if (b.weightKg) {
+    const current = await bodyweightOn();
+    if (current == null || Math.abs(current - b.weightKg) > 0.04) await addMeasurement("bodyweight", b.weightKg);
+  }
+}
+
+export function hasBodyDetails(b: BodyDetails) {
+  return !!(b.weightKg || b.heightCm || b.birthYear || b.sex);
 }
 
 /** Overwrites a routine's exercises/sets with what was actually done in a workout (keeps rep ranges where set counts match). */

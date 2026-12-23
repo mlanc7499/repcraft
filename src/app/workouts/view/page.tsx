@@ -7,6 +7,9 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
 import { ClipboardPlus, Copy, Ellipsis, HeartPulse, Pencil, RotateCcw, Share2, Trash2, Trophy, PartyPopper } from "lucide-react";
 import { healthSentAt, sendToHealth } from "@/lib/health";
+import { estimateCalories } from "@/lib/calories";
+import { getBodyDetails } from "@/lib/repo";
+import { Flame } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, SectionTitle, Stat } from "@/components/ui/misc";
@@ -41,11 +44,15 @@ function View() {
   const healthOn = useSettings((s) => s.healthShortcut);
   const [sentToHealth, setSentToHealth] = React.useState(false);
   React.useEffect(() => setSentToHealth(!!healthSentAt(id)), [id]);
+  const { showCalories, calorieEffort } = useSettings();
+  const startedAt = w?.startedAt;
+  const bodyAt = useLiveQuery(() => getBodyDetails(startedAt ?? Date.now()), [startedAt]);
   const prs = React.useMemo(() => (w && all ? workoutPRs(w, all, lookup) : new Map()), [w, all, lookup]);
   if (w === undefined) return null;
   if (w === null) return <><PageHeader title="Workout" back /><PageBody><p className="pt-10 text-center text-muted">This workout no longer exists.</p></PageBody></>;
   const nth = all ? all.filter((x) => x.startedAt <= w.startedAt).length : 0;
   const muscles = muscleDistribution([w], lookup, false);
+  const calories = bodyAt ? estimateCalories(workoutDurationSec(w) / 60, bodyAt, calorieEffort) : null;
   const totalSets = muscles.reduce((a, b) => a + b.sets, 0) || 1;
 
   const share = async () => {
@@ -62,7 +69,7 @@ function View() {
   const toHealth = async () => {
     if (sentToHealth && !(await confirm({ title: "Send again?", description: "This workout was already sent to Apple Health. Sending it again adds a second copy there.", confirmLabel: "Send again" }))) return;
     setSentToHealth(true);
-    sendToHealth(w);
+    sendToHealth(w, calories?.kcal ?? null);
   };
 
   return (
@@ -91,6 +98,18 @@ function View() {
             <Stat label="Sets" value={completedSetCount(w)} />
             <Stat label="Records" value={<span className={prs.size ? "text-warning" : ""}>{prs.size}</span>} />
           </div>
+          {showCalories && bodyAt && (calories ? (
+            <button className="mt-3 flex w-full items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-left" data-testid="est-calories"
+              onClick={() => toast(`Estimated from your ${calories.method === "personal" ? "weight, height, age and sex" : "body weight"}, the workout's length and ${calorieEffort} effort. It doesn't know your heart rate, so it can be off by 30% or more. An Apple Watch measures it properly.`, { duration: 9000 })}>
+              <Flame className="h-4 w-4 shrink-0 text-warning" />
+              <span className="flex-1 text-[14px]"><b className="tabular">≈ {calories.kcal} kcal</b> <span className="text-muted">estimated</span></span>
+              <span className="text-[12px] text-muted">How?</span>
+            </button>
+          ) : (
+            <Link href="/profile" className="mt-3 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[13px] text-muted" data-testid="calories-need-weight">
+              <Flame className="h-4 w-4 shrink-0" /> Add your body weight in Profile to see estimated calories
+            </Link>
+          ))}
         </Card>
 
         {muscles.length > 0 && (

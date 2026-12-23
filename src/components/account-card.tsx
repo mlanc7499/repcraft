@@ -9,6 +9,8 @@ import { AccountSheet, type AccountMode } from "@/components/account-sheet";
 import { useConfirm } from "@/components/ui/dialog";
 import { deleteAccount, signOut, syncNow, useSync } from "@/lib/sync";
 import { useNow } from "@/lib/hooks";
+import { BodyDetailsForm } from "@/components/body-details-form";
+import { getBodyDetails, hasBodyDetails, saveBodyDetails } from "@/lib/repo";
 
 function ago(t: number, now: number) {
   const s = Math.max(0, Math.round((now - t) / 1000));
@@ -20,13 +22,24 @@ function ago(t: number, now: number) {
 
 export function AccountCard() {
   const [sheet, setSheet] = React.useState<AccountMode | null>(null);
+  const [askBody, setAskBody] = React.useState(false);
   // The sheet sits outside the signed-in/signed-out views, so it isn't remounted (and the
   // recovery code isn't lost) when signing up switches the card to its signed-in view.
   return (
     <>
       <AccountCardBody openSheet={setSheet} />
       <AccountSheet open={!!sheet} mode={sheet ?? "signin"} onOpenChange={(v) => !v && setSheet(null)}
-        onSignedIn={() => toast.success(sheet === "signup" ? "Account created. Your data is syncing." : "Signed in. Your data is syncing.")} />
+        onSignedIn={async () => {
+          toast.success(sheet === "signup" ? "Account created. Your data is syncing." : "Signed in. Your data is syncing.");
+          if (sheet === "signup" && !hasBodyDetails(await getBodyDetails())) setAskBody(true);
+        }} />
+      <Sheet open={askBody} onOpenChange={setAskBody} title="Your body details">
+        <div className="px-4 pb-6">
+          <p className="mb-4 text-[14px] text-muted">Used for calorie estimates. Saved to your account, so they follow you to other phones. All optional; change them any time in Profile.</p>
+          <BodyDetailsForm initial={{}} onSave={async (b) => { await saveBodyDetails(b); setAskBody(false); toast.success("Saved"); }}
+            secondary={<button className="w-full py-2 text-[15px] font-semibold text-accent" onClick={() => setAskBody(false)} data-testid="body-skip">Not now</button>} />
+        </div>
+      </Sheet>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import type { Effort } from "@/lib/calories";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { DistanceUnit, LengthUnit, WeightUnit } from "@/lib/units";
@@ -15,6 +16,9 @@ export interface Settings {
   timerSound: boolean;
   restNotifications: boolean;
   healthShortcut: boolean;
+  /** Calorie estimates on finished workouts, and how hard they usually are. */
+  showCalories: boolean;
+  calorieEffort: Effort;
   vibration: boolean;
   keepAwake: boolean;
   autoBackup: boolean;
@@ -42,6 +46,8 @@ export const DEFAULT_SETTINGS: Settings = {
   timerSound: true,
   restNotifications: false,
   healthShortcut: false,
+  showCalories: true,
+  calorieEffort: "moderate",
   vibration: true,
   keepAwake: true,
   autoBackup: true,

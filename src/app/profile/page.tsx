@@ -14,7 +14,10 @@ import { useExercises, useWorkouts } from "@/lib/hooks";
 import { useSettings } from "@/store/settings";
 import { exerciseBests, exerciseFrequency, milestones, summarize, weekStreak } from "@/lib/analytics";
 import { formatDuration, formatVolume, formatWeight } from "@/lib/units";
-import { getProfile, setProfile, type Profile } from "@/lib/repo";
+import { getBodyDetails, getProfile, saveBodyDetails, setProfile, type Profile } from "@/lib/repo";
+import { BodyDetailsForm } from "@/components/body-details-form";
+import { ageFrom } from "@/lib/calories";
+import { CM_PER_IN } from "@/lib/units";
 import { blobToDataURL, cn, resizeImage } from "@/lib/utils";
 
 export default function ProfilePage() {
@@ -22,6 +25,9 @@ export default function ProfilePage() {
   const { map, lookup } = useExercises();
   const { weightUnit: wu, weekStartsOn } = useSettings();
   const profile = useLiveQuery(() => getProfile(), []);
+  const body = useLiveQuery(() => getBodyDetails(), []);
+  const { lengthUnit: lu } = useSettings();
+  const [editingBody, setEditingBody] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
   const [form, setForm] = React.useState<Profile>({ name: "" });
   const fileRef = React.useRef<HTMLInputElement>(null);
@@ -72,6 +78,21 @@ export default function ProfilePage() {
           <Card className="p-3"><div className="text-[20px] font-bold tabular">{totals.sets}</div><div className="text-[11px] text-muted">Sets</div></Card>
         </div>
 
+        <SectionTitle action={<button className="text-[13px] font-semibold text-accent" onClick={() => setEditingBody(true)} data-testid="edit-body">{body && (body.weightKg || body.heightCm || body.birthYear || body.sex) ? "Edit" : "Add"}</button>}>Body</SectionTitle>
+        <Card className="grid grid-cols-4 gap-1 p-3 text-center" data-testid="body-card">
+          {[
+            ["Weight", body?.weightKg ? formatWeight(body.weightKg, wu) : "–"],
+            ["Height", body?.heightCm ? (lu === "cm" ? `${Math.round(body.heightCm)} cm` : `${Math.floor(Math.round(body.heightCm / CM_PER_IN) / 12)}′${Math.round(body.heightCm / CM_PER_IN) % 12}″`) : "–"],
+            ["Age", ageFrom(body?.birthYear) ?? "–"],
+            ["Sex", body?.sex ? (body.sex === "male" ? "Male" : "Female") : "–"],
+          ].map(([k, v]) => (
+            <button key={k as string} onClick={() => setEditingBody(true)} className="rounded-xl py-1 active:bg-surface-2">
+              <div className="text-[16px] font-bold tabular" data-testid={`body-${(k as string).toLowerCase()}`}>{v}</div>
+              <div className="text-[11px] text-muted">{k}</div>
+            </button>
+          ))}
+        </Card>
+
         <SectionTitle>Milestones</SectionTitle>
         <Card className="no-scrollbar flex gap-3 overflow-x-auto p-4">
           {ms.map((m) => (
@@ -109,6 +130,13 @@ export default function ProfilePage() {
           {totals.workouts > 0 && <p className="text-center text-[13px] text-muted">Average workout: {formatDuration(totals.durationSec / totals.workouts)}</p>}
         </div>
       </PageBody>
+
+      <Sheet open={editingBody} onOpenChange={setEditingBody} title="Body details">
+        <div className="px-4 pb-6">
+          {editingBody && body && <BodyDetailsForm initial={body} onSave={async (b) => { await saveBodyDetails(b); setEditingBody(false); toast.success("Body details saved"); }} />}
+          <p className="mt-3 text-[12px] text-muted">A new weight is added to your body weight history in Progress → Measurements.</p>
+        </div>
+      </Sheet>
 
       <Sheet open={editing} onOpenChange={setEditing} title="Edit Profile">
         <div className="space-y-3 px-4 pb-6">

@@ -29,8 +29,14 @@ test("account: sign up on one phone, sign in on another, edits and deletions syn
   await expect(a.getByTestId("recovery-done")).toBeDisabled();
   await a.getByTestId("recovery-saved").check();
   await a.getByTestId("recovery-done").click();
+  // A new account asks for body details; they then sync to the other phone.
+  await a.getByLabel("Body weight").fill("80");
+  await a.getByTestId("body-save").click();
   await expect(a.getByTestId("account-username")).toHaveText("sam");
   await expect(a.getByTestId("sync-status")).toContainText("Synced", { timeout: 10000 });
+
+  await a.getByTestId("sync-now").click();
+  await expect(a.getByTestId("sync-status")).toContainText("Synced");
 
   // Phone B: brand-new visitor signs in from the welcome screen.
   const b = await (await newPhone(browser, server, false)).newPage();
@@ -46,6 +52,10 @@ test("account: sign up on one phone, sign in on another, edits and deletions syn
   await expect(b.getByText("Synced Push Day")).toBeVisible();
   // The look came with the account.
   expect(await b.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim())).toBe("#ff3fa4");
+  // So did the body details entered after sign-up.
+  await b.goto("/profile/");
+  await expect(b.getByTestId("body-weight")).toHaveText("80 kg");
+  await b.goto("/");
 
   // Delete it on phone B...
   await b.getByText("Synced Push Day").click();
@@ -92,6 +102,7 @@ test("account: a Hevy import made while signed in reaches other phones", async (
   await a.getByTestId("account-submit").click();
   await a.getByTestId("recovery-saved").check();
   await a.getByTestId("recovery-done").click();
+  await a.getByTestId("body-skip").click(); // body details prompt: not now
   await a.getByTestId("hevy-file").setInputFiles({ name: "workouts.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await a.getByTestId("confirm-import").click();
   await expect(a.getByText(/Imported 1 workout/)).toBeVisible();

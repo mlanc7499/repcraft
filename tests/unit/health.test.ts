@@ -11,6 +11,7 @@ describe("Apple Health shortcut bridge", () => {
     expect(workoutMinutes(w(0.2))).toBe(1);
   });
   it("builds the Shortcuts link with the exact shortcut name", () => {
-    expect(healthShortcutUrl(45)).toBe("shortcuts://run-shortcut?name=Repcraft%20to%20Health&input=text&text=45");
+    expect(healthShortcutUrl(45, 310)).toBe("shortcuts://run-shortcut?name=Repcraft%20to%20Health&input=text&text=" + encodeURIComponent('{"minutes":45,"calories":310}'));
+    expect(healthShortcutUrl(45, null)).toContain(encodeURIComponent('"calories":0'));
   });
 });
