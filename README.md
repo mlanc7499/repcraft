@@ -102,6 +102,11 @@ The server is a small Cloudflare Worker in `worker/`. Details: [docs/SYNC.md](do
 Settings → Rest timer notifications alerts you when rest ends while the phone is locked or you're in another app.
 On iPhone it works in the Home Screen app (iOS 16.4+). No account needed.
 
+## Apple Health (optional, iPhone)
+Settings → Apple Health walks you through making a 3-step Apple Shortcut ("Repcraft to Health") once.
+After that, finished workouts get a "Send to Apple Health" button that logs a Traditional Strength Training
+workout of the same length. Web apps can't write to Health directly; this is the free way around it.
+
 ## Privacy
 
 There are no accounts. Everything a person logs is stored only in their own browser's database (IndexedDB) on

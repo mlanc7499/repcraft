@@ -14,6 +14,7 @@ export interface Settings {
   weekStartsOn: 0 | 1;
   timerSound: boolean;
   restNotifications: boolean;
+  healthShortcut: boolean;
   vibration: boolean;
   keepAwake: boolean;
   autoBackup: boolean;
@@ -40,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weekStartsOn: 1,
   timerSound: true,
   restNotifications: false,
+  healthShortcut: false,
   vibration: true,
   keepAwake: true,
   autoBackup: true,

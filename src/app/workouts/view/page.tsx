@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import { ClipboardPlus, Copy, Ellipsis, Pencil, RotateCcw, Share2, Trash2, Trophy, PartyPopper } from "lucide-react";
+import { ClipboardPlus, Copy, Ellipsis, HeartPulse, Pencil, RotateCcw, Share2, Trash2, Trophy, PartyPopper } from "lucide-react";
+import { healthSentAt, sendToHealth } from "@/lib/health";
 import { PageBody, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, SectionTitle, Stat } from "@/components/ui/misc";
@@ -37,6 +38,9 @@ function View() {
   const { map, lookup } = useExercises();
   const { weightUnit: wu, distanceUnit: du, theme } = useSettings();
   const [menu, setMenu] = React.useState(false);
+  const healthOn = useSettings((s) => s.healthShortcut);
+  const [sentToHealth, setSentToHealth] = React.useState(false);
+  React.useEffect(() => setSentToHealth(!!healthSentAt(id)), [id]);
   const prs = React.useMemo(() => (w && all ? workoutPRs(w, all, lookup) : new Map()), [w, all, lookup]);
   if (w === undefined) return null;
   if (w === null) return <><PageHeader title="Workout" back /><PageBody><p className="pt-10 text-center text-muted">This workout no longer exists.</p></PageBody></>;
@@ -55,6 +59,12 @@ function View() {
     start({ ...r, id: w.routineId ?? "" });
   };
 
+  const toHealth = async () => {
+    if (sentToHealth && !(await confirm({ title: "Send again?", description: "This workout was already sent to Apple Health. Sending it again adds a second copy there.", confirmLabel: "Send again" }))) return;
+    setSentToHealth(true);
+    sendToHealth(w);
+  };
+
   return (
     <>
       <PageHeader title={done ? "Workout Complete" : "Workout"} back={done ? "/" : true}
@@ -65,7 +75,10 @@ function View() {
             <PartyPopper className="mx-auto h-10 w-10 text-accent" />
             <div className="mt-2 text-[22px] font-bold">Great work!</div>
             <div className="text-[14px] text-muted">That was workout #{nth}.{prs.size ? ` You set ${prs.size} new record${prs.size > 1 ? "s" : ""}!` : ""}</div>
-            <Button variant="soft" className="mt-4" onClick={share}><Share2 className="h-4 w-4" /> Share summary</Button>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <Button variant="soft" onClick={share}><Share2 className="h-4 w-4" /> Share summary</Button>
+              {healthOn && <Button variant="soft" onClick={toHealth} data-testid="send-to-health"><HeartPulse className="h-4 w-4" /> {sentToHealth ? "Sent to Health ✓" : "Send to Apple Health"}</Button>}
+            </div>
           </Card>
         )}
         <Card className="p-4">
@@ -144,6 +157,7 @@ function View() {
         { label: "Save as routine", icon: <ClipboardPlus className="h-5 w-5" />, onClick: async () => { await workoutToRoutine(w); toast.success("Saved as a new routine", { action: { label: "View", onClick: () => router.push("/workout") } }); } },
         { label: "Duplicate workout", icon: <Copy className="h-5 w-5" />, onClick: async () => { const d = await duplicateWorkout(w.id); if (d) { toast.success("Workout duplicated (dated now)"); router.push(`/workouts/view?id=${d.id}`); } } },
         { label: "Share image", icon: <Share2 className="h-5 w-5" />, onClick: share },
+        ...(healthOn ? [{ label: sentToHealth ? "Send to Apple Health again" : "Send to Apple Health", icon: <HeartPulse className="h-5 w-5" />, onClick: toHealth }] : []),
         {
           label: "Delete workout", icon: <Trash2 className="h-5 w-5" />, destructive: true,
           onClick: async () => {
