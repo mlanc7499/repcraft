@@ -71,6 +71,15 @@ test("a push from the server shows the notification", async ({ page, context }) 
   await context.grantPermissions(["notifications"]);
   await page.goto("/");
   const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+  // Some headless builds (e.g. CI's) can't display notifications at all; nothing to test there.
+  const canNotify = await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    try { await reg.showNotification("probe", { tag: "probe" }); } catch { return false; }
+    const n = await reg.getNotifications({ tag: "probe" });
+    n.forEach((x) => x.close());
+    return n.length > 0;
+  });
+  test.skip(!canNotify, "This browser build can't display notifications");
   const cdp = await context.newCDPSession(page);
   await cdp.send("ServiceWorker.enable");
   const regId = await new Promise<string>((resolve) => {
