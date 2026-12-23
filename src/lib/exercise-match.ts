@@ -133,3 +133,36 @@ export function borrowDetails(custom: Exercise, from: Exercise): Exercise {
     updatedAt: Date.now(),
   };
 }
+
+/** Muscles for common exercises the library has no entry for (checked by hand). */
+const MUSCLE_RULES: [RegExp, string, string[]][] = [
+  [/\bdead ?hang\b|\bbar hang\b/, "Forearms", ["Lats", "Shoulders"]],
+  [/\bforearm\b|\bwrist\b|\bgrip\b|\bfarmer/, "Forearms", []],
+  [/\blateral raise\b|\bside raise\b/, "Shoulders", []],
+  [/\brear delt\b|\breverse fly\b|\bface pull\b/, "Shoulders", ["Upper Back"]],
+  [/\bshoulder press\b|\boverhead press\b|\bmilitary press\b/, "Shoulders", ["Triceps"]],
+  [/\bcurl\b/, "Biceps", ["Forearms"]],
+  [/\btriceps?\b|\bpushdown\b|\bskull ?crusher\b/, "Triceps", []],
+  [/\bchest\b|\bbench press\b|\bpec\b|\bfly\b|\bflye\b/, "Chest", ["Triceps", "Shoulders"]],
+  [/\bpulldown\b|\bpull ?up\b|\bchin ?up\b/, "Lats", ["Biceps"]],
+  [/\brow\b/, "Upper Back", ["Lats", "Biceps"]],
+  [/\bleg curl\b|\bhamstring\b|\brdl\b|\bromanian\b/, "Hamstrings", ["Glutes"]],
+  [/\bhip thrust\b|\bglute\b|\bkickback\b/, "Glutes", ["Hamstrings"]],
+  [/\bleg extension\b|\bsquat\b|\bleg press\b|\blunge\b|\bsplit squat\b/, "Quadriceps", ["Glutes"]],
+  [/\bcalf\b|\bcalves\b/, "Calves", []],
+  [/\bcrunch\b|\bplank\b|\babs?\b|\bsit ?up\b|\bleg raise\b|\btwist\b/, "Abdominals", []],
+  [/\bshrug\b/, "Traps", []],
+  [/\bstair\b|\btreadmill\b|\bbike\b|\bcycling\b|\belliptical\b|\brow(ing)? machine\b|\brun\b|\bwalk\b/, "Cardio", []],
+];
+
+/**
+ * Muscles for a custom exercise saved as "Other": the matching library entry's if there is one,
+ * otherwise a hand-checked rule based on the name. Null when the name gives no clear answer.
+ */
+export function guessMuscles(name: string, index: LibraryIndex): { primaryMuscle: string; secondaryMuscles: string[] } | null {
+  const eq = findLibraryEquivalent(name, index);
+  if (eq && eq.primaryMuscle !== "Other") return { primaryMuscle: eq.primaryMuscle, secondaryMuscles: eq.secondaryMuscles };
+  const n = name.toLowerCase().replace(/[()]/g, " ");
+  for (const [re, primaryMuscle, secondaryMuscles] of MUSCLE_RULES) if (re.test(n)) return { primaryMuscle, secondaryMuscles };
+  return null;
+}

@@ -136,3 +136,28 @@ test("account page: this week's hours, chart metric switch, dashboard links, wor
     await page.goBack();
   }
 });
+
+test("exercises saved as Other get their muscles filled in; unknown ones show as Not set with a link", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(async () => (await indexedDB.databases()).some((d) => d.name === "repcraft" && (d.version ?? 0) > 1));
+  await page.evaluate(async () => {
+    const req = indexedDB.open("repcraft");
+    const db: IDBDatabase = await new Promise((r) => (req.onsuccess = () => r(req.result)));
+    const now = Date.now();
+    const cx = (id: string, name: string) => ({ id, name, primaryMuscle: "Other", secondaryMuscles: [], equipment: "Other", type: "weight_reps", instructions: [], images: [], custom: true, createdAt: now, updatedAt: now });
+    const tx = db.transaction(["exercises", "workouts"], "readwrite");
+    tx.objectStore("exercises").put(cx("cx_a", "Forearm Twists"));
+    tx.objectStore("exercises").put(cx("cx_b", "Coach's Special"));
+    const start = now - 3_600_000;
+    tx.objectStore("workouts").put({ id: "w1", name: "Mixed", startedAt: start, endedAt: start + 1_800_000, createdAt: start, updatedAt: start, source: "app", exerciseIds: ["cx_a", "cx_b"],
+      exercises: ["cx_a", "cx_b"].map((id) => ({ id: id + "e", exerciseId: id, supersetId: null, restSeconds: null, sets: [0, 1, 2].map((i) => ({ id: id + i, type: "normal", weight: 10, reps: 10, completed: true })) })) });
+    await new Promise((r) => (tx.oncomplete = r));
+  });
+  await page.goto("/statistics/");
+  const list = page.getByTestId("muscle-list");
+  await expect(list).toContainText("Forearms");
+  await expect(list).toContainText("Not set");
+  await expect(list).not.toContainText("Other");
+  await page.getByTestId("untagged").getByText("Coach's Special").click();
+  await expect(page).toHaveURL(/exercise\/?\?id=cx_b/);
+});

@@ -5,7 +5,7 @@
 import { db } from "./db";
 import { snapshot } from "./backup";
 import { withDerived } from "./repo";
-import { borrowDetails, buildLibraryIndex, resolveImported } from "./exercise-match";
+import { borrowDetails, buildLibraryIndex, guessMuscles, resolveImported } from "./exercise-match";
 import type { Exercise } from "./types";
 
 export interface RelinkPlan {
@@ -41,4 +41,22 @@ export async function applyRelink(plan: RelinkPlan) {
     await db.exercises.bulkPut(plan.borrows.map((b) => borrowDetails(b.custom, b.from)));
   });
   return { linked: plan.links.length, borrowed: plan.borrows.length };
+}
+
+/**
+ * Fills in the muscles of custom exercises that were saved as "Other" (older imports, or made
+ * by hand without choosing). Only the muscle tags change; names, history and ids stay as they are.
+ * Runs on start; returns how many exercises it updated.
+ */
+export async function repairOtherMuscles(): Promise<number> {
+  const all = await db.exercises.toArray();
+  const index = buildLibraryIndex(all.filter((e) => !e.custom));
+  const fixed: Exercise[] = [];
+  for (const ex of all) {
+    if (!ex.custom || ex.primaryMuscle !== "Other") continue;
+    const g = guessMuscles(ex.name, index);
+    if (g) fixed.push({ ...ex, ...g, secondaryMuscles: ex.secondaryMuscles?.length ? ex.secondaryMuscles : g.secondaryMuscles, updatedAt: Date.now() });
+  }
+  if (fixed.length) await db.exercises.bulkPut(fixed);
+  return fixed.length;
 }

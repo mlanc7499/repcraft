@@ -10,7 +10,7 @@ import { parseCSVObjects } from "./csv";
 import { uid } from "./id";
 import { normalizeName, withDerived } from "./repo";
 import { snapshot } from "./backup";
-import { borrowDetails, buildLibraryIndex, resolveImported } from "./exercise-match";
+import { borrowDetails, buildLibraryIndex, guessMuscles, resolveImported } from "./exercise-match";
 import { LBS_PER_KG, M_PER_MI } from "./units";
 import type { Exercise, ExerciseType, SetType, Workout, WorkoutExercise } from "./types";
 
@@ -193,6 +193,12 @@ export async function previewHevyCSV(text: string): Promise<HevyImportPreview> {
       matched.add(r.to.id);
       created.delete(key);
     } else if (r.kind === "borrow") created.set(key, borrowDetails(ex, r.from));
+  }
+  // Anything still without a muscle group gets one from its name where the name makes it clear.
+  for (const [key, ex] of [...created]) {
+    if (ex.primaryMuscle !== "Other") continue;
+    const g = guessMuscles(ex.name, index);
+    if (g) created.set(key, { ...ex, ...g });
   }
   if (relink.size) {
     for (let i = 0; i < workouts.length; i++) {

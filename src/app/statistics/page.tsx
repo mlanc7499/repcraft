@@ -11,6 +11,8 @@ import { useSettings } from "@/store/settings";
 import { comparePeriods, lastDays, muscleDistribution, REGION_ORDER, regionSets, startOfDay } from "@/lib/analytics";
 import { formatDuration, formatVolume } from "@/lib/units";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { repairOtherMuscles } from "@/lib/relink";
 
 const RANGES = { "7": "7 days", "30": "30 days", "90": "3 months", "365": "12 months" } as const;
 type RangeKey = keyof typeof RANGES;
@@ -34,6 +36,10 @@ export default function StatisticsPage() {
   const prev = regionSets(cmp.previousWorkouts, lookup);
   const radar = REGION_ORDER.map((r) => ({ region: r, current: cur[r], previous: prev[r] }));
   const perMuscle = muscleDistribution(cmp.currentWorkouts, lookup);
+  // Exercises still without a muscle group, so the "Other" row can say which ones they are.
+  const untagged = [...new Set(cmp.currentWorkouts.flatMap((w) => w.exercises.map((e) => e.exerciseId)))]
+    .map((id) => ({ id, ex: lookup(id) })).filter((x) => x.ex?.primaryMuscle === "Other");
+  React.useEffect(() => { repairOtherMuscles().catch(() => {}); }, [workouts.length]);
 
   return (
     <>
@@ -95,8 +101,16 @@ export default function StatisticsPage() {
 
         <SectionTitle>Sets per muscle · last {RANGES[range]}</SectionTitle>
         <Card className="p-4" data-testid="muscle-list">
-          {perMuscle.length ? <HBarList items={perMuscle.map((m) => ({ label: m.muscle, value: m.sets }))} fmt={(v) => String(+v.toFixed(1))} /> : <p className="text-center text-[14px] text-muted">Nothing logged yet.</p>}
+          {perMuscle.length ? <HBarList items={perMuscle.map((m) => ({ label: m.muscle === "Other" ? "Not set" : m.muscle, key: m.muscle, value: m.sets }))} fmt={(v) => String(+v.toFixed(1))} /> : <p className="text-center text-[14px] text-muted">Nothing logged yet.</p>}
         </Card>
+        {untagged.length > 0 && (
+          <Card className="mt-2 p-4 text-[13px]" data-testid="untagged">
+            <p className="text-muted">&ldquo;Not set&rdquo; is exercises with no muscle group chosen. Tap one to set it:</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {untagged.map((u) => <Link key={u.id} href={`/exercise?id=${encodeURIComponent(u.id)}`} className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">{u.ex!.name}</Link>)}
+            </div>
+          </Card>
+        )}
       </PageBody>
     </>
   );

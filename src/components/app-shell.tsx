@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Toaster, toast } from "sonner";
 import { startUpdateWatch } from "@/lib/updates";
+import { repairOtherMuscles } from "@/lib/relink";
 import { UpdateBar } from "@/components/update-bar";
 import { ChartNoAxesColumn, Dumbbell, House, UserRound, ChevronUp } from "lucide-react";
 import { useStore } from "zustand";
@@ -157,6 +158,7 @@ function useAppInit(setReady: (v: boolean) => void) {
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       startUpdateWatch();
+      repairOtherMuscles().catch(() => {});
     }
     const unlock = () => unlockAudio();
     window.addEventListener("pointerdown", unlock, { once: true });
