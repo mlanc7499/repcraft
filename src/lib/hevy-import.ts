@@ -173,6 +173,8 @@ export async function previewHevyCSV(text: string): Promise<HevyImportPreview> {
     if (has("distance")) type = has("weight") ? "weight_distance" : "distance_duration";
     else if (has("duration") && !has("reps")) type = has("weight") ? "weight_duration" : "duration";
     else if (has("reps") && !has("weight")) type = "reps_only";
+    // Hevy logs the machine's assistance as the weight of an "(Assisted)" exercise.
+    if (/assist/i.test(ex.name) && has("reps") && !has("distance") && !has("duration")) type = "assisted_bodyweight";
     ex.type = type;
   }
 

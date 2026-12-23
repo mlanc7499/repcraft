@@ -190,4 +190,13 @@ describe("Hevy CSV import", () => {
     const p = await previewHevyCSV("a,b\n1,2\n");
     expect(p.errors[0]).toMatch(/Missing column/);
   });
+  it("treats '(Assisted)' exercises as assistance and reads ISO dates with an offset", async () => {
+    const csv = `title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_lbs,reps,distance_miles,duration_seconds,rpe
+Pull,2026-11-03T03:15:06+00:00,2026-11-03T04:00:09+00:00,,Pull Up Assisted Custom Zz,,,0,normal,40,4,,,
+`;
+    const p = await previewHevyCSV(csv);
+    expect(p.errors).toEqual([]);
+    expect(p.workouts[0].startedAt).toBe(Date.UTC(2026, 10, 3, 3, 15, 6));
+    expect(p.newExercises[0].type).toBe("assisted_bodyweight");
+  });
 });
