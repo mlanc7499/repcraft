@@ -75,7 +75,7 @@ test("account: sign up on one phone, sign in on another, edits and deletions syn
 
   // Sign out and erase on phone B: nothing of Sam's is left on it.
   await b.getByTestId("sign-out").click();
-  await b.getByTestId("sign-out-erase").click();
+  await Promise.all([b.waitForEvent("load"), b.getByTestId("sign-out-erase").click()]); // erasing reloads the app
   await expect(b.getByTestId("onboarding")).toBeVisible();
   const left = await b.evaluate(async () => {
     const req = indexedDB.open("repcraft");

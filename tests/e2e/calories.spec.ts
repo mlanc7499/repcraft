@@ -27,7 +27,7 @@ test("calorie estimate: asks for weight, then shows an estimate; body details ar
     const req = indexedDB.open("repcraft");
     const db: IDBDatabase = await new Promise((r) => (req.onsuccess = () => r(req.result)));
     const all: { type: string; value: number }[] = await new Promise((r) => { const q = db.transaction("measurements").objectStore("measurements").getAll(); q.onsuccess = () => r(q.result); });
-    return all.filter((m) => m.type === "bodyweight").map((m) => m.value);
+    return all.filter((m) => m.type === "bodyweight").map((m) => m.value).sort((a, b) => a - b);
   })).toEqual([80, 82.5]);
 
   await page.goBack(); await page.goBack();
