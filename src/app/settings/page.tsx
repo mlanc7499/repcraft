@@ -1,18 +1,19 @@
 "use client";
 import * as React from "react";
-import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import { Cloud, Database, Download, FileJson, FileSpreadsheet, HardDrive, History, Moon, RotateCcw, Shield, Trash2, Upload, Heart, Link2 } from "lucide-react";
+import { Cloud, Database, Download, FileJson, FileSpreadsheet, HardDrive, History, Moon, RotateCcw, Shield, Trash2, Upload, Heart, Link2, Palette, ChevronRight } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, SectionTitle, Segmented } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import { Select } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
+import Link from "next/link";
+import { getLook } from "@/lib/looks";
 import { applyRelink, planRelink, type RelinkPlan } from "@/lib/relink";
 import { useConfirm } from "@/components/ui/dialog";
-import { useSettings, getSettingsSnapshot, DEFAULT_SETTINGS, type Theme } from "@/store/settings";
+import { useSettings, getSettingsSnapshot, DEFAULT_SETTINGS } from "@/store/settings";
 import { createBackup, parseBackup, restoreBackup, snapshot, workoutsToCSV, type Backup, type ImportMode } from "@/lib/backup";
 import { previewHevyCSV, commitHevyImport, type HevyImportPreview } from "@/lib/hevy-import";
 import { db } from "@/lib/db";
@@ -149,7 +150,7 @@ export default function SettingsPage() {
 
         <SectionTitle>Appearance</SectionTitle>
         <Card className="divide-y divide-border">
-          <Row label="Theme"><Segmented className="w-52" value={s.theme} onChange={(v: Theme) => s.set({ theme: v })} options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }, { value: "system", label: "Auto" }]} /></Row>
+          <Link href="/settings/appearance" className="flex items-center gap-3 px-4 py-3 active:bg-surface-2" data-testid="customize-app"><Palette className="h-5 w-5 text-accent" /><div className="flex-1"><div className="text-[15px]">Customize your app</div><div className="text-[12px] text-muted">{getLook(s.look).name} look · colors, fonts, corners</div></div><ChevronRight className="h-4 w-4 text-muted" /></Link>
           <Row label="First day of week"><Segmented className="w-36" value={String(s.weekStartsOn) as "0" | "1"} onChange={(v) => s.set({ weekStartsOn: Number(v) as 0 | 1 })} options={[{ value: "1", label: "Mon" }, { value: "0", label: "Sun" }]} /></Row>
         </Card>
 

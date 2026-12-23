@@ -212,7 +212,20 @@ export async function restoreBackup(b: Backup, mode: ImportMode): Promise<Import
       await db.exercises.toCollection().modify({ archived: false });
       await db.kv.filter((k) => k.key !== "exerciseSeedVersion").delete();
     }
+    // Merging: a custom exercise with the same name as one already here (made separately on
+    // another device, or by an import) is the same exercise, so reuse it instead of duplicating it.
+    const remap = new Map<string, string>();
+    if (mode === "merge") {
+      const byName = new Map<string, string>();
+      await db.exercises.each((x) => { if (x.custom && !x.archived) byName.set(x.name.trim().toLowerCase(), x.id); });
+      for (const e of b.data.exercises) {
+        const same = e.custom ? byName.get(e.name.trim().toLowerCase()) : undefined;
+        if (same && same !== e.id) remap.set(e.id, same);
+      }
+    }
+    const mapId = (id: string) => remap.get(id) ?? id;
     for (const e of b.data.exercises) {
+      if (remap.has(e.id)) { res.skipped++; continue; }
       const ex = await db.exercises.get(e.id);
       if (e.custom) {
         if (newer(e, ex)) {
@@ -232,7 +245,8 @@ export async function restoreBackup(b: Backup, mode: ImportMode): Promise<Import
       known.add(id);
       res.exercises++;
     };
-    for (const w of b.data.workouts) {
+    for (const w0 of b.data.workouts) {
+      const w = { ...w0, exercises: w0.exercises.map((e) => ({ ...e, exerciseId: mapId(e.exerciseId) })) };
       for (const e of w.exercises) await ensure(e.exerciseId);
       const cur = await db.workouts.get(w.id);
       const rec = withDerived({ ...(w as Workout), createdAt: w.createdAt ?? w.startedAt, updatedAt: w.updatedAt ?? w.endedAt });
@@ -241,7 +255,8 @@ export async function restoreBackup(b: Backup, mode: ImportMode): Promise<Import
         res.workouts++;
       } else res.skipped++;
     }
-    for (const r of b.data.routines) {
+    for (const r0 of b.data.routines) {
+      const r = { ...r0, exercises: r0.exercises.map((e) => ({ ...e, exerciseId: mapId(e.exerciseId) })) };
       for (const e of r.exercises) await ensure(e.exerciseId);
       const cur = await db.routines.get(r.id);
       const rec = { ...r, createdAt: r.createdAt ?? Date.now(), updatedAt: r.updatedAt ?? Date.now() };

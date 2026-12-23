@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { DistanceUnit, LengthUnit, WeightUnit } from "@/lib/units";
+import type { FontKey } from "@/lib/looks";
 
 export type Theme = "dark" | "light" | "system";
 
@@ -17,6 +18,16 @@ export interface Settings {
   autoBackup: boolean;
   /** Weight increments shown on +/- buttons */
   plateIncrementKg: number;
+  /** Appearance: a look from src/lib/looks.ts, plus optional fine-tuning (null = the look's own). */
+  look: string;
+  accent: string | null;
+  font: FontKey | null;
+  headingFont: FontKey | null;
+  radius: number | null;
+  upperHeadings: boolean | null;
+  outlineCards: boolean | null;
+  /** Whether the first-run welcome and profile setup has been completed on this device. */
+  onboarded: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +42,14 @@ export const DEFAULT_SETTINGS: Settings = {
   keepAwake: true,
   autoBackup: true,
   plateIncrementKg: 2.5,
+  look: "original",
+  accent: null,
+  font: null,
+  headingFont: null,
+  radius: null,
+  upperHeadings: null,
+  outlineCards: null,
+  onboarded: false,
 };
 
 interface SettingsState extends Settings {

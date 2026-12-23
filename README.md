@@ -24,6 +24,11 @@ optional cloud sync.
 - Finish summary, then edit, duplicate, repeat, save as routine, or share an image of any past workout
 - kg/lbs, km/miles, cm/in. Values are stored in metric internally, so switching units is lossless.
 - The screen stays awake during a workout (Wake Lock API, where supported)
+- **Welcome and setup on first visit:** pitch, step-by-step Add to Home Screen instructions for iPhone Safari,
+  other iPhone browsers, Android and desktop, then name, units (imperial by default on US devices) and a look
+- **Customize your app** (Settings): 11 looks (Original, Volt, Iron, Zen, Classic, Glow, Lab, Lilac, Sunset,
+  Baddie, Latte), plus accent color, body and heading fonts, corner style, all-caps headings and outlined cards.
+  Accent colors too hard to read on the current look are disabled. Fonts are bundled with the app, so they work offline.
 
 **Exercise library**: 897 exercises from the public-domain [free-exercise-db](https://github.com/yuhonas/free-exercise-db),
 with instructions, primary and secondary muscles, equipment, and photos (loaded online, cached for offline).
@@ -87,6 +92,13 @@ duplicates. Only the file you choose is read. No Hevy servers are contacted.
 
 Note: Hevy's CSV format isn't formally documented. The parser handles the column names and date formats seen in
 Hevy exports. If your file fails to import, the error message names the column or date it couldn't read.
+
+## Privacy
+
+There are no accounts. Everything a person logs is stored only in their own browser's database (IndexedDB) on
+their own device, so one person's workouts, profile and settings are never visible to anyone else using the app.
+The site itself contains no user data. The optional cloud module stays off unless Supabase variables are set at
+build time.
 
 ## Testing
 

@@ -8,6 +8,10 @@ import { useStore } from "zustand";
 import { ensureSeeded } from "@/lib/repo";
 import { maybeAutoBackup } from "@/lib/backup";
 import { useSettings } from "@/store/settings";
+import { applyAppearance, computeAppearance } from "@/lib/appearance";
+import { getLook } from "@/lib/looks";
+import { Onboarding } from "@/components/onboarding";
+import { db } from "@/lib/db";
 import { activeWorkoutStore } from "@/store/workout";
 import { remainingSeconds, useRestTimer } from "@/store/timer";
 import { beep, haptic, setHapticsEnabled, unlockAudio } from "@/lib/haptics";
@@ -32,20 +36,16 @@ function strip(p: string) {
   return s;
 }
 
-function useThemeClass() {
-  const theme = useSettings((s) => s.theme);
+function useAppearance() {
+  const s = useSettings();
+  const { look, theme, accent, font, headingFont, radius, upperHeadings, outlineCards } = s;
   React.useEffect(() => {
-    const apply = () => {
-      const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-      document.documentElement.classList.toggle("dark", dark);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#000000" : "#f2f2f7");
-    };
-    apply();
-    if (theme !== "system") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => applyAppearance(computeAppearance({ look, theme, accent, font, headingFont, radius, upperHeadings, outlineCards }, mq.matches));
+    apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, [theme]);
+  }, [look, theme, accent, font, headingFont, radius, upperHeadings, outlineCards]);
 }
 
 function BottomNav({ path }: { path: string }) {
@@ -135,6 +135,10 @@ function useAppInit(setReady: (v: boolean) => void) {
   React.useEffect(() => {
     let cancelled = false;
     ensureSeeded()
+      .then(async () => {
+        // People who used Repcraft before the welcome screen existed already set it up: skip it.
+        if (!useSettings.getState().onboarded && (await db.workouts.count()) > 0) useSettings.getState().set({ onboarded: true });
+      })
       .catch((e) => {
         console.error(e);
         toast.error("Could not open the local database. Private browsing mode may block storage.");
@@ -159,10 +163,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hydrated = useHydrated();
   const [ready, setReady] = React.useState(false);
   const pathname = strip(usePathname() || "/");
-  useThemeClass();
+  useAppearance();
   useAppInit(setReady);
   const full = FULLSCREEN.some((p) => pathname.startsWith(p));
   const theme = useSettings((s) => s.theme);
+  const onboarded = useSettings((s) => s.onboarded);
+  const lookDark = getLook(useSettings((s) => s.look)).dark;
+  const toastTheme = lookDark === null ? (theme === "system" ? "system" : theme) : lookDark ? "dark" : "light";
 
   if (!hydrated || !ready) {
     return (
@@ -171,13 +178,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
+  if (!onboarded) return <Onboarding />;
   return (
     <ConfirmProvider>
       <div className="min-h-dvh">{children}</div>
       {!full && <BottomNav path={pathname} />}
       {pathname !== "/workout/active" && <ActiveWorkoutBar withNav={!full} />}
       <RestTimerWatcher />
-      <Toaster position="bottom-center" theme={theme === "system" ? "system" : theme} richColors closeButton={false} duration={2800} toastOptions={{ style: { borderRadius: 14 } }} offset={{ bottom: "calc(env(safe-area-inset-bottom) + 140px)" }} mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 140px)" }} />
+      <Toaster position="bottom-center" theme={toastTheme} closeButton={false} duration={2800} toastOptions={{ classNames: { toast: "!bg-surface !text-foreground !border-border !rounded-2xl !shadow-lg", description: "!text-muted", success: "[&_[data-title]]:!text-success", error: "[&_[data-title]]:!text-danger" } }} offset={{ bottom: "calc(env(safe-area-inset-bottom) + 140px)" }} mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 140px)" }} />
     </ConfirmProvider>
   );
 }

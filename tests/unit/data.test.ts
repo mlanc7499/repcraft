@@ -108,6 +108,16 @@ describe("backup, restore and CSV", () => {
     expect(res.skipped).toBe(1);
     expect((await db.workouts.get("w1"))?.name).toBe("local newer");
   });
+  it("merge reuses a custom exercise with the same name instead of duplicating it", async () => {
+    const mine = { id: "cx_phone", name: "Stair Machine (Floors)", primaryMuscle: "Other", secondaryMuscles: [], equipment: "Other", type: "floors_duration", instructions: [], images: [], custom: true, createdAt: 1, updatedAt: 1 } as const;
+    await db.exercises.put({ ...mine, secondaryMuscles: [], instructions: [], images: [] });
+    const b = await createBackup();
+    b.data.exercises = [{ ...mine, id: "cx_other", name: "stair machine (floors) " }] as never;
+    b.data.routines = [{ id: "r1", name: "Day 1", order: 0, exercises: [{ id: "re1", exerciseId: "cx_other", sets: [{ id: "rs1", type: "normal", duration: 600, floors: 50 }] }] }] as never;
+    await restoreBackup(b, "merge");
+    expect(await db.exercises.get("cx_other")).toBeUndefined();
+    expect((await db.routines.get("r1"))?.exercises[0].exerciseId).toBe("cx_phone");
+  });
   it("rejects invalid files safely", () => {
     expect(parseBackup("not json").ok).toBe(false);
     expect(parseBackup(JSON.stringify({ app: "other" })).ok).toBe(false);

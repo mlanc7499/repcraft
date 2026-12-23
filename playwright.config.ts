@@ -10,6 +10,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "off",
+    // Most tests start past the first-run welcome; onboarding.spec.ts clears this to test it.
+    storageState: "tests/e2e/onboarded.json",
     ...devices["iPhone 13"],
     browserName: "chromium",
     defaultBrowserType: "chromium",
