@@ -4,7 +4,7 @@ import { getSchedule, saveFolder, saveRoutine, setSchedule } from "@/lib/repo";
 import type { Routine, RoutineExercise, Weekday } from "@/lib/types";
 
 /** A routine inside a template: exercise id, working sets, rep target (min-max), rest seconds. */
-type T = [exerciseId: string, sets: number, reps: number, repsMax: number | null, rest: number, warmups?: number];
+type T = [exerciseId: string, sets: number, reps: number, repsMax: number | null, rest: number, warmups?: number, superset?: string];
 
 export interface ProgramTemplate {
   id: string;
@@ -14,6 +14,8 @@ export interface ProgramTemplate {
   description: string;
   /** Exercise whose public-domain photo (free-exercise-db) is the cover. */
   cover: string;
+  /** Who the program is based on, with links to their own pages. */
+  credit?: { text: string; links: { label: string; url: string }[] };
   routines: { name: string; notes?: string; exercises: T[] }[];
   /** Suggested weekday -> routine index */
   schedule: Partial<Record<Weekday, number>>;
@@ -334,14 +336,66 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
     ],
     schedule: { 2: 0, 5: 1 },
   },
+  {
+    id: "eubank-perkfit",
+    cover: "Wide-Grip_Lat_Pulldown",
+    name: "4-Day Pull / Push / Legs / Upper",
+    level: "Intermediate",
+    daysPerWeek: 4,
+    description: "Four sessions a week: pull, push, legs, then an upper day with a curl and pushdown superset. Machine- and cable-friendly.",
+    credit: {
+      text: "Adapted from free workouts shared by Alex Eubank and Perkfit. Not affiliated with or endorsed by them.",
+      links: [
+        { label: "Alex Eubank on Instagram", url: "https://www.instagram.com/alex_eubank15/" },
+        { label: "Perkfit on Instagram", url: "https://www.instagram.com/perkfitt/" },
+      ],
+    },
+    routines: [
+      { name: "Day 1, Pull", notes: "Warm up with 2 dead hangs from a pull-up bar, as long as you can hold.", exercises: [
+        ["Wide-Grip_Lat_Pulldown", 3, 6, 10, 120],
+        ["Dumbbell_Incline_Row", 3, 8, 10, 120],
+        ["Band_Assisted_Pull-Up", 3, 4, 6, 90],
+        ["Incline_Dumbbell_Curl", 3, 10, 15, 90],
+        ["Seated_One-arm_Cable_Pulley_Rows", 3, 8, 10, 45],
+        ["Cable_Crunch", 3, 10, 20, 60],
+        ["EZ-Bar_Curl", 3, 21, null, 50],
+      ] },
+      { name: "Day 2, Push", notes: "Warm up with 2 dead hangs. Finish on the stair machine.", exercises: [
+        ["Incline_Dumbbell_Press", 3, 6, 8, 120],
+        ["Leverage_Chest_Press", 3, 8, 10, 120],
+        ["Dumbbell_Shoulder_Press", 2, 8, 10, 120],
+        ["Side_Lateral_Raise", 3, 10, 15, 90],
+        ["Cable_Rope_Overhead_Triceps_Extension", 3, 10, 14, 90],
+        ["Triceps_Pushdown", 3, 10, 15, 90],
+        ["EZ-Bar_Curl", 3, 15, 17, 50],
+      ] },
+      { name: "Day 3, Legs", notes: "Warm up with 2 dead hangs.", exercises: [
+        ["Seated_Leg_Curl", 3, 12, 15, 90],
+        ["Leg_Extensions", 3, 12, 15, 90],
+        ["Leg_Press", 3, 6, 10, 150],
+        ["Romanian_Deadlift", 3, 8, 10, 150],
+      ] },
+      { name: "Day 4, Upper", notes: "Warm up with 2 dead hangs. Superset the cable curl and pushdown. Finish on the stair machine.", exercises: [
+        ["Dips_-_Triceps_Version", 3, 6, null, 80],
+        ["Smith_Machine_Incline_Bench_Press", 3, 6, 10, 120],
+        ["Wide-Grip_Lat_Pulldown", 3, 8, 10, 120],
+        ["Butterfly", 3, 10, 15, 90],
+        ["Side_Lateral_Raise", 3, 10, 12, 90],
+        ["Standing_Biceps_Cable_Curl", 3, 12, 15, 90, 0, "a"],
+        ["Triceps_Pushdown", 3, 12, 15, 90, 0, "a"],
+      ] },
+    ],
+    schedule: { 1: 0, 2: 1, 4: 2, 5: 3 },
+  },
 ];
 
 export function templateToRoutineExercises(exercises: T[]): RoutineExercise[] {
-  return exercises.map(([exerciseId, sets, reps, repsMax, rest, warmups = 0]) => ({
+  const groups = new Map<string, string>(); // template superset letter -> id for this copy
+  return exercises.map(([exerciseId, sets, reps, repsMax, rest, warmups = 0, superset]) => ({
     id: uid("re_"),
     exerciseId,
     restSeconds: rest,
-    supersetId: null,
+    supersetId: superset ? (groups.get(superset) ?? groups.set(superset, uid("ss_")).get(superset)!) : null,
     sets: [
       ...Array.from({ length: warmups }, () => ({ id: uid("s_"), type: "warmup" as const, reps: 8, repsMax: null })),
       ...Array.from({ length: sets }, () => ({

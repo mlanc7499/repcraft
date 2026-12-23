@@ -79,9 +79,9 @@ test("save a finished workout as a routine", async ({ page }) => {
 
 test("routine library: covers, add a single routine, then a whole program", async ({ page }) => {
   await page.goto("/workout/");
-  await page.getByRole("link", { name: "Library" }).click();
+  await page.getByRole("link", { name: "Library", exact: true }).click();
   await expect(page).toHaveURL(/\/programs\/?$/);
-  for (const id of ["ppl", "upper-lower", "full-body", "strength-5x5", "bro-split", "glutes-legs", "dumbbell-only", "starter-2day"])
+  for (const id of ["ppl", "upper-lower", "full-body", "strength-5x5", "bro-split", "glutes-legs", "dumbbell-only", "starter-2day", "eubank-perkfit"])
     await expect(page.getByTestId(`program-${id}`)).toBeVisible();
   const cover = page.getByTestId("program-glutes-legs").locator("img");
   await expect(cover).toHaveAttribute("src", /free-exercise-db\/main\/exercises\/Barbell_Hip_Thrust\/0\.jpg$/);
@@ -101,4 +101,23 @@ test("routine library: covers, add a single routine, then a whole program", asyn
   await expect(page.getByTestId("routine-card")).toHaveCount(1);
   await page.getByTestId("folder-Dumbbells Only").click();
   await expect(page.getByTestId("routine-card")).toHaveCount(4);
+});
+
+test("credited program: shows who it's based on, links to them, and keeps the superset", async ({ page }) => {
+  await page.goto("/programs/");
+  await expect(page.getByTestId("program-eubank-perkfit")).toContainText("Based on Alex Eubank & Perkfit");
+  await page.getByTestId("program-eubank-perkfit").click();
+  const credit = page.getByTestId("program-credit");
+  await expect(credit).toContainText("Not affiliated with or endorsed by them.");
+  await expect(credit.getByRole("link", { name: "Alex Eubank on Instagram" })).toHaveAttribute("href", "https://www.instagram.com/alex_eubank15/");
+  await expect(credit.getByRole("link", { name: "Perkfit on Instagram" })).toHaveAttribute("href", "https://www.instagram.com/perkfitt/");
+  await page.getByTestId("add-routine-3").click();
+  const supersets = await page.evaluate(async () => {
+    const req = indexedDB.open("repcraft");
+    const db: IDBDatabase = await new Promise((r) => (req.onsuccess = () => r(req.result)));
+    const all: { name: string; exercises: { exerciseId: string; supersetId: string | null }[] }[] = await new Promise((r) => { const q = db.transaction("routines").objectStore("routines").getAll(); q.onsuccess = () => r(q.result); });
+    const r = all.find((x) => x.name === "Day 4, Upper")!;
+    return r.exercises.filter((e) => e.supersetId).map((e) => e.exerciseId + ":" + (e.supersetId === r.exercises.find((x) => x.supersetId)!.supersetId));
+  });
+  expect(supersets).toEqual(["Standing_Biceps_Cable_Curl:true", "Triceps_Pushdown:true"]);
 });

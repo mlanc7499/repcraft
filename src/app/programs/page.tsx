@@ -66,7 +66,8 @@ export default function ProgramsPage() {
           {PROGRAM_TEMPLATES.map((t) => (
             <button key={t.id} onClick={() => setOpen(t)} data-testid={`program-${t.id}`} className="overflow-hidden rounded-2xl bg-surface text-left active:opacity-90">
               <ProgramCover t={t} />
-              <p className="line-clamp-2 px-4 py-3 text-[13px] text-muted">{t.description}</p>
+              <p className="line-clamp-2 px-4 pt-3 text-[13px] text-muted">{t.description}</p>
+              {t.credit ? <p className="px-4 pb-3 pt-1 text-[12px] font-semibold text-accent">Based on {t.credit.links.map((l) => l.label.replace(" on Instagram", "")).join(" & ")}</p> : <div className="pb-3" />}
             </button>
           ))}
         </div>
@@ -100,6 +101,14 @@ export default function ProgramsPage() {
           <div className="space-y-3 px-4 pb-10">
             <div className="overflow-hidden rounded-2xl"><ProgramCover t={open} /></div>
             <p className="text-[14px] text-muted">{open.description}</p>
+            {open.credit && (
+              <div className="rounded-2xl bg-surface-2 p-3 text-[13px]" data-testid="program-credit">
+                <p className="text-muted">{open.credit.text}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {open.credit.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">{l.label}</a>)}
+                </div>
+              </div>
+            )}
             {open.routines.map((r, i) => (
               <Card key={r.name} className="bg-surface-2 p-4">
                 <div className="flex items-center justify-between gap-2">
