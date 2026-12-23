@@ -67,6 +67,14 @@ export interface WorkoutExercise {
   sets: WorkoutSet[];
 }
 
+/** Where a workout happened. Coordinates are optional (a typed-in name works on its own). */
+export interface WorkoutLocation {
+  name: string;
+  address?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+}
+
 export interface Workout {
   id: string;
   name: string;
@@ -76,6 +84,7 @@ export interface Workout {
   exercises: WorkoutExercise[];
   exerciseIds: string[]; // denormalized for indexed lookups
   routineId?: string | null;
+  location?: WorkoutLocation | null;
   source?: "app" | "import-hevy" | "import-csv" | "import-json";
   createdAt: number;
   updatedAt: number;

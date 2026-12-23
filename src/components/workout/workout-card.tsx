@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Clock, Dumbbell, Trophy } from "lucide-react";
+import { Clock, Dumbbell, MapPin, Trophy } from "lucide-react";
 import type { Exercise, Workout } from "@/lib/types";
 import { workoutDurationSec, workoutVolume, type ExerciseLookup } from "@/lib/analytics";
 import { formatDuration, formatVolume, type WeightUnit } from "@/lib/units";
@@ -17,6 +17,7 @@ export function WorkoutCard({ w, lookup, map, unit, prs, compact }: {
         <div className="truncate text-[17px] font-semibold">{w.name}</div>
         <div className="shrink-0 text-[12px] text-muted">{relativeDay(w.startedAt)} · {fmtTime(w.startedAt)}</div>
       </div>
+      {w.location?.name && <div className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-muted" data-testid="card-location"><MapPin className="h-3.5 w-3.5 shrink-0" />{w.location.name}</div>}
       <div className="mt-2 flex gap-5 text-[13px]">
         <div><div className="text-muted">Time</div><div className="font-semibold tabular"><Clock className="mr-1 inline h-3 w-3" />{formatDuration(workoutDurationSec(w))}</div></div>
         <div><div className="text-muted">Volume</div><div className="font-semibold tabular"><Dumbbell className="mr-1 inline h-3 w-3" />{formatVolume(workoutVolume(w, lookup), unit)}</div></div>

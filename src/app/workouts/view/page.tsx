@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { ClipboardPlus, Copy, Ellipsis, HeartPulse, Pencil, RotateCcw, Share2, Trash2, Trophy, PartyPopper } from "lucide-react";
 import { healthSentAt, sendToHealth } from "@/lib/health";
 import { estimateCalories } from "@/lib/calories";
+import { LocationCard } from "@/components/location";
 import { getBodyDetails } from "@/lib/repo";
 import { Flame } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
@@ -92,6 +93,7 @@ function View() {
           <h2 className="text-[22px] font-bold" data-testid="view-title">{w.name}</h2>
           <div className="text-[13px] text-muted">{fmtDate(w.startedAt, { weekday: "long", month: "long", day: "numeric", year: "numeric" })} · {fmtTime(w.startedAt)}</div>
           {w.notes && <p className="mt-2 whitespace-pre-wrap text-[15px]">{w.notes}</p>}
+          {w.location && <LocationCard location={w.location} />}
           <div className="mt-3 grid grid-cols-4 gap-2">
             <Stat label="Time" value={formatDuration(workoutDurationSec(w))} />
             <Stat label="Volume" value={formatVolume(workoutVolume(w, lookup), wu)} />

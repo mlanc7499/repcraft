@@ -5,6 +5,7 @@ import { useStore, type StoreApi } from "zustand";
 import { toast } from "sonner";
 import { ChevronDown, Plus, Trash2, Clock, Dumbbell, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LocationField } from "@/components/location";
 import { Sheet } from "@/components/ui/sheet";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -340,6 +341,7 @@ function FinishSheet({ open, onOpenChange, store }: { open: boolean; onOpenChang
           <div><div className="text-[12px] text-muted">Volume</div><div className="font-semibold tabular">{formatVolume(stats.volume, weightUnit)}</div></div>
           <div><div className="text-[12px] text-muted">Sets</div><div className="font-semibold tabular">{stats.sets}</div></div>
         </div>
+        <LocationField value={draft.location} onChange={(l) => store.getState().patch({ location: l })} />
         <div>
           <Label htmlFor="finish-notes">Description</Label>
           <Textarea id="finish-notes" value={draft.notes} onChange={(e) => store.getState().patch({ notes: e.target.value })} placeholder="How did your workout go?" />

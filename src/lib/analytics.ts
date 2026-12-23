@@ -379,3 +379,44 @@ export function prCountsByWorkout(workouts: Workout[], lookup: ExerciseLookup): 
   }
   return out;
 }
+
+/** The six body regions used by the statistics page, and the muscles in each. */
+export const REGIONS = {
+  Back: ["Lats", "Upper Back", "Lower Back", "Traps"],
+  Chest: ["Chest"],
+  Core: ["Abdominals"],
+  Shoulders: ["Shoulders", "Neck"],
+  Arms: ["Biceps", "Triceps", "Forearms"],
+  Legs: ["Quadriceps", "Hamstrings", "Glutes", "Calves", "Abductors", "Adductors"],
+} as const;
+export type Region = keyof typeof REGIONS;
+export const REGION_ORDER: Region[] = ["Back", "Chest", "Core", "Shoulders", "Arms", "Legs"];
+
+/** Working sets per region (primary muscle 1, secondary 0.5, as in muscleDistribution). */
+export function regionSets(workouts: Workout[], lookup: ExerciseLookup): Record<Region, number> {
+  const out = Object.fromEntries(REGION_ORDER.map((r) => [r, 0])) as Record<Region, number>;
+  const byMuscle = new Map(muscleDistribution(workouts, lookup).map((m) => [m.muscle, m.sets]));
+  for (const r of REGION_ORDER) for (const m of REGIONS[r]) out[r] += byMuscle.get(m) ?? 0;
+  return out;
+}
+
+/** Totals for [from, to) and for the same-length period just before it. */
+export function comparePeriods(workouts: Workout[], lookup: ExerciseLookup, from: number, to: number) {
+  const len = to - from;
+  const cur = inRange(workouts, from, to);
+  const prev = inRange(workouts, from - len, from);
+  return { current: summarize(cur, lookup), previous: summarize(prev, lookup), currentWorkouts: cur, previousWorkouts: prev };
+}
+
+/** The last n calendar days ending today, with the workouts on each. */
+export function lastDays(workouts: Workout[], n = 7, now = Date.now()) {
+  const today = startOfDay(now);
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - (n - 1 - i));
+    const start = d.getTime();
+    const next = new Date(start);
+    next.setDate(next.getDate() + 1);
+    return { start, workouts: inRange(workouts, start, next.getTime()) };
+  });
+}

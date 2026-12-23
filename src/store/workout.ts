@@ -6,7 +6,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { persist } from "zustand/middleware";
 import { uid } from "@/lib/id";
-import type { Routine, SetType, Workout, WorkoutExercise, WorkoutSet } from "@/lib/types";
+import type { Routine, SetType, Workout, WorkoutExercise, WorkoutLocation, WorkoutSet } from "@/lib/types";
 
 export interface SetTarget {
   weight?: number | null;
@@ -26,6 +26,7 @@ export interface Draft {
   startedAt: number;
   endedAt?: number; // only for editing saved workouts
   routineId: string | null;
+  location?: WorkoutLocation | null;
   exercises: DraftExercise[];
   createdAt?: number;
 }
@@ -113,6 +114,7 @@ export function createWorkoutStore(persistKey: string): StoreApi<WorkoutState> {
                 startedAt: w.startedAt,
                 endedAt: w.endedAt,
                 routineId: w.routineId ?? null,
+                location: w.location ?? null,
                 createdAt: w.createdAt,
                 exercises: structuredClone(w.exercises).map((e) => ({ ...e, notes: e.notes ?? "" })),
               },
@@ -214,6 +216,7 @@ export function createWorkoutStore(persistKey: string): StoreApi<WorkoutState> {
               exercises,
               exerciseIds: [...new Set(exercises.map((e) => e.exerciseId))],
               routineId: d.routineId,
+              location: d.location ?? null,
               source: "app",
               createdAt: d.createdAt ?? Date.now(),
               updatedAt: Date.now(),

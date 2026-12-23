@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import { Award, BookOpen, CalendarDays, Camera, ChevronRight, LayoutTemplate, Settings, Trophy, Users, Pencil } from "lucide-react";
+import { Award, CalendarDays, Camera, ChevronDown, ChevronRight, Dumbbell, LayoutTemplate, LineChart, PersonStanding, Settings, Trophy, Users, Pencil } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, ListRow, SectionTitle } from "@/components/ui/misc";
@@ -12,13 +12,18 @@ import { Input, Label, Textarea } from "@/components/ui/input";
 import { WorkoutCard } from "@/components/workout/workout-card";
 import { useExercises, useWorkouts } from "@/lib/hooks";
 import { useSettings } from "@/store/settings";
-import { exerciseBests, exerciseFrequency, milestones, summarize, weekStreak } from "@/lib/analytics";
+import { exerciseBests, exerciseFrequency, milestones, summarize, weeklyTotals, weekStreak } from "@/lib/analytics";
+import { BarTrend } from "@/components/charts";
+import { Segmented } from "@/components/ui/misc";
 import { formatDuration, formatVolume, formatWeight } from "@/lib/units";
 import { getBodyDetails, getProfile, saveBodyDetails, setProfile, type Profile } from "@/lib/repo";
 import { BodyDetailsForm } from "@/components/body-details-form";
 import { ageFrom } from "@/lib/calories";
 import { CM_PER_IN } from "@/lib/units";
 import { blobToDataURL, cn, resizeImage } from "@/lib/utils";
+
+const CHART_RANGES = { "Last 3 months": 13, "Last 6 months": 26, "Last 12 months": 52 } as const;
+type ChartRange = keyof typeof CHART_RANGES;
 
 export default function ProfilePage() {
   const workouts = useWorkouts() ?? [];
@@ -29,6 +34,9 @@ export default function ProfilePage() {
   const { lengthUnit: lu } = useSettings();
   const [editingBody, setEditingBody] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
+  const [metric, setMetric] = React.useState<"duration" | "volume" | "reps">("duration");
+  const [chartRange, setChartRange] = React.useState<ChartRange>("Last 3 months");
+  const [showCount, setShowCount] = React.useState(10);
   const [form, setForm] = React.useState<Profile>({ name: "" });
   const fileRef = React.useRef<HTMLInputElement>(null);
   const totals = summarize(workouts, lookup);
@@ -48,11 +56,28 @@ export default function ProfilePage() {
     toast.success("Profile photo updated");
   };
 
+  const weeks = CHART_RANGES[chartRange];
+  const series = weeklyTotals(workouts, lookup, weeks, Date.now(), weekStartsOn);
+  const thisWeek = series[series.length - 1];
+  const chartFmt = (v: number) => metric === "duration" ? `${+(v / 3600).toFixed(1)} h` : metric === "volume" ? formatVolume(v, wu) : `${Math.round(v)} reps`;
+  const chartData = series.map((p) => ({
+    t: p.start,
+    v: metric === "duration" ? p.durationSec : metric === "volume" ? p.volume : p.reps,
+    label: new Date(p.start).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+  }));
+  const headline = metric === "duration" ? `${+(thisWeek.durationSec / 3600).toFixed(1)} hours` : metric === "volume" ? formatVolume(thisWeek.volume, wu) : `${thisWeek.reps} reps`;
+  const shown = workouts.slice(0, showCount);
+
   return (
     <>
-      <PageHeader title="Profile" large right={<Link href="/settings" aria-label="Settings" className="grid h-10 w-10 place-items-center text-muted"><Settings className="h-5 w-5" /></Link>} />
+      <PageHeader title={profile?.name ?? "Profile"} large right={
+        <div className="flex items-center rounded-full bg-surface-2">
+          <button aria-label="Edit profile" className="grid h-10 w-10 place-items-center text-foreground" onClick={() => { setForm(profile ?? { name: "" }); setEditing(true); }}><Pencil className="h-[18px] w-[18px]" /></button>
+          <Link href="/settings" aria-label="Settings" className="grid h-10 w-10 place-items-center text-foreground"><Settings className="h-5 w-5" /></Link>
+        </div>
+      } />
       <PageBody>
-        <Card className="flex items-center gap-4 p-4">
+        <div className="flex items-center gap-4">
           <button onClick={() => fileRef.current?.click()} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-surface-2" aria-label="Change profile photo">
             {profile?.avatar ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -64,18 +89,40 @@ export default function ProfilePage() {
           </button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onAvatar(e.target.files?.[0])} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[22px] font-bold" data-testid="profile-name">{profile?.name}</div>
-            {profile?.bio && <div className="line-clamp-2 text-[14px] text-muted">{profile.bio}</div>}
-            <Button size="sm" variant="secondary" className="mt-2" onClick={() => { setForm(profile ?? { name: "" }); setEditing(true); }}><Pencil className="h-3.5 w-3.5" /> Edit profile</Button>
+            <div className="truncate text-[19px] font-bold" data-testid="profile-name">{profile?.name}</div>
+            {profile?.bio && <div className="line-clamp-2 text-[13px] text-muted">{profile.bio}</div>}
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
+              <div><div className="text-[12px] text-muted">Workouts</div><div className="text-[16px] font-semibold tabular" data-testid="profile-workouts">{totals.workouts}</div></div>
+              <div><div className="text-[12px] text-muted">Week streak</div><div className="text-[16px] font-semibold tabular">{streak.current}</div></div>
+              <div><div className="text-[12px] text-muted">Hours</div><div className="text-[16px] font-semibold tabular">{Math.round(totals.durationSec / 3600)}</div></div>
+            </div>
           </div>
-        </Card>
+        </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <Card className="p-3"><div className="text-[20px] font-bold tabular">{totals.workouts}</div><div className="text-[11px] text-muted">Workouts</div></Card>
-          <Card className="p-3"><div className="text-[20px] font-bold tabular">{Math.round(totals.durationSec / 3600)}h</div><div className="text-[11px] text-muted">Trained</div></Card>
-          <Card className="p-3"><div className="text-[20px] font-bold tabular">{streak.current}</div><div className="text-[11px] text-muted">Week streak</div></Card>
-          <Card className="col-span-2 p-3"><div className="text-[20px] font-bold tabular">{formatVolume(totals.volume, wu)}</div><div className="text-[11px] text-muted">Total volume lifted</div></Card>
-          <Card className="p-3"><div className="text-[20px] font-bold tabular">{totals.sets}</div><div className="text-[11px] text-muted">Sets</div></Card>
+        <div className="mt-6 flex items-baseline justify-between gap-2">
+          <div className="text-[18px]"><span className="font-bold tabular" data-testid="week-headline">{headline}</span> <span className="text-muted">this week</span></div>
+          <label className="relative flex items-center gap-1 text-[14px] font-semibold text-accent">
+            <select aria-label="Chart range" value={chartRange} onChange={(e) => setChartRange(e.target.value as ChartRange)} className="appearance-none bg-transparent pr-5 outline-none">
+              {Object.keys(CHART_RANGES).map((k) => <option key={k} value={k}>{k}</option>)}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-0 h-4 w-4" />
+          </label>
+        </div>
+        <Card className="mt-2 p-2"><BarTrend data={chartData} fmt={chartFmt} testId="profile-chart" /></Card>
+        <Segmented className="mt-2" value={metric} onChange={setMetric} options={[{ value: "duration", label: "Duration" }, { value: "volume", label: "Volume" }, { value: "reps", label: "Reps" }]} />
+
+        <SectionTitle>Dashboard</SectionTitle>
+        <div className="grid grid-cols-2 gap-2" data-testid="dashboard">
+          {([
+            ["/statistics", "Statistics", LineChart],
+            ["/progress?tab=exercises", "Exercises", Dumbbell],
+            ["/progress?tab=body", "Measures", PersonStanding],
+            ["/progress?tab=calendar", "Calendar", CalendarDays],
+          ] as const).map(([href, label, Icon]) => (
+            <Link key={href} href={href} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-4 text-[16px] font-semibold active:opacity-80">
+              <Icon className="h-5 w-5 text-accent" />{label}
+            </Link>
+          ))}
         </div>
 
         <SectionTitle action={<button className="text-[13px] font-semibold text-accent" onClick={() => setEditingBody(true)} data-testid="edit-body">{body && (body.weightKg || body.heightCm || body.birthYear || body.sex) ? "Edit" : "Add"}</button>}>Body</SectionTitle>
@@ -117,16 +164,16 @@ export default function ProfilePage() {
 
         <SectionTitle>More</SectionTitle>
         <Card className="divide-y divide-border overflow-hidden">
-          <ListRow href="/progress?tab=calendar" icon={<CalendarDays className="h-5 w-5" />} title="Workout calendar" right={<ChevronRight className="h-4 w-4 text-muted" />} />
-          <ListRow href="/exercises" icon={<BookOpen className="h-5 w-5" />} title="Exercise library" right={<ChevronRight className="h-4 w-4 text-muted" />} />
           <ListRow href="/programs" icon={<LayoutTemplate className="h-5 w-5" />} title="Routine library & schedule" right={<ChevronRight className="h-4 w-4 text-muted" />} />
           <ListRow href="/social" icon={<Users className="h-5 w-5" />} title="Friends & feed" subtitle="Optional – requires your own free cloud setup" right={<ChevronRight className="h-4 w-4 text-muted" />} />
           <ListRow href="/settings" icon={<Settings className="h-5 w-5" />} title="Settings, backup & import" right={<ChevronRight className="h-4 w-4 text-muted" />} />
         </Card>
 
-        <SectionTitle>Recent workouts</SectionTitle>
-        <div className="space-y-3">
-          {workouts.slice(0, 3).map((w) => <WorkoutCard key={w.id} w={w} map={map} lookup={lookup} unit={wu} compact />)}
+        <SectionTitle>Workouts</SectionTitle>
+        <div className="space-y-3" data-testid="profile-workout-list">
+          {!workouts.length && <p className="rounded-2xl bg-surface p-4 text-center text-[14px] text-muted">Your finished workouts show up here.</p>}
+          {shown.map((w) => <WorkoutCard key={w.id} w={w} map={map} lookup={lookup} unit={wu} />)}
+          {workouts.length > shown.length && <Button variant="secondary" className="w-full" onClick={() => setShowCount((n) => n + 10)}>Show more workouts</Button>}
           {totals.workouts > 0 && <p className="text-center text-[13px] text-muted">Average workout: {formatDuration(totals.durationSec / totals.workouts)}</p>}
         </div>
       </PageBody>
