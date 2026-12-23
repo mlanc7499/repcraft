@@ -1,49 +1,6 @@
 import { test, expect, type BrowserContext, type Route } from "@playwright/test";
+import { SYNC, fakeServer } from "./fake-sync";
 import { addExercise, finishWorkout, logSet, startEmpty } from "./helpers";
-
-// A stand-in for the sync server (worker/) so these tests never touch the live one.
-// worker/test/api.test.mjs tests the real server.
-const SYNC = "https://repcraft-sync.repcraft-sync.workers.dev";
-type Rec = { kind: string; id: string; data: unknown; deleted: boolean; rev: number; updatedAt: number };
-function fakeServer() {
-  const users = new Map<string, { password: string; rev: number; records: Map<string, Rec> }>();
-  const tokens = new Map<string, string>();
-  let n = 0;
-  return async (route: Route) => {
-    const req = route.request();
-    const url = new URL(req.url());
-    const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body), headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" } });
-    if (req.method() === "OPTIONS") return json(204, {});
-    const body = req.postData() ? JSON.parse(req.postData()!) : {};
-    const p = url.pathname;
-    if (p === "/v1/signup") {
-      if (users.has(body.username)) return json(409, { error: "That username is taken." });
-      users.set(body.username, { password: body.password, rev: 0, records: new Map() });
-      const t = `tok${++n}`.padEnd(64, "0"); tokens.set(t, body.username);
-      return json(200, { token: t, username: body.username, recoveryCode: "ABCD-EFGH-JKLM-NPQR" });
-    }
-    if (p === "/v1/login") {
-      const u = users.get(body.username);
-      if (!u || u.password !== body.password) return json(401, { error: "Wrong username or password." });
-      const t = `tok${++n}`.padEnd(64, "0"); tokens.set(t, body.username);
-      return json(200, { token: t, username: body.username });
-    }
-    const who = tokens.get((req.headers()["authorization"] || "").replace("Bearer ", ""));
-    if (!who) return json(401, { error: "Please sign in." });
-    const u = users.get(who)!;
-    if (p === "/v1/logout") { tokens.delete((req.headers()["authorization"] || "").replace("Bearer ", "")); return json(200, { ok: true }); }
-    if (p === "/v1/sync" && req.method() === "POST") {
-      for (const c of body.changes) u.records.set(`${c.kind}/${c.id}`, { kind: c.kind, id: c.id, data: c.deleted ? null : c.data, deleted: !!c.deleted, rev: ++u.rev, updatedAt: c.updatedAt });
-      return json(200, { rev: u.rev, applied: body.changes.length });
-    }
-    if (p === "/v1/sync") {
-      const since = Number(url.searchParams.get("since"));
-      const records = [...u.records.values()].filter((r) => r.rev > since).sort((a, b) => a.rev - b.rev);
-      return json(200, { records, rev: records.length ? records[records.length - 1].rev : since, more: false });
-    }
-    return json(404, { error: "Not found." });
-  };
-}
 
 async function newPhone(browser: import("@playwright/test").Browser, handler: (r: Route) => Promise<void>, onboarded: boolean): Promise<BrowserContext> {
   const ctx = await browser.newContext(onboarded ? { storageState: "tests/e2e/onboarded.json" } : { storageState: { cookies: [], origins: [] } });
@@ -117,4 +74,37 @@ test("account: sign up on one phone, sign in on another, edits and deletions syn
     return { workouts: await count("workouts"), account: localStorage.getItem("repcraft-account") };
   });
   expect(left).toEqual({ workouts: 0, account: null });
+});
+
+test("account: a Hevy import made while signed in reaches other phones", async ({ browser }) => {
+  const server = fakeServer();
+  const csv = [
+    "title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_lbs,reps,distance_miles,duration_seconds,rpe,floors",
+    "Imported Pull,2026-12-01T10:00:00+00:00,2026-12-01T11:00:00+00:00,,Lat Pulldown (Cable),,,0,normal,110,10,,,,",
+    "Imported Pull,2026-12-01T10:00:00+00:00,2026-12-01T11:00:00+00:00,,Dead Hang,,,0,normal,,,,30,,",
+  ].join("\n");
+  const a = await (await newPhone(browser, server, true)).newPage();
+  await a.goto("/settings/");
+  await a.getByTestId("create-account").click();
+  await a.getByLabel("Username").fill("pat");
+  await a.getByLabel("Password", { exact: true }).fill("password123");
+  await a.getByLabel("Type it again").fill("password123");
+  await a.getByTestId("account-submit").click();
+  await a.getByTestId("recovery-saved").check();
+  await a.getByTestId("recovery-done").click();
+  await a.getByTestId("hevy-file").setInputFiles({ name: "workouts.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await a.getByTestId("confirm-import").click();
+  await expect(a.getByText(/Imported 1 workout/)).toBeVisible();
+  await a.getByTestId("sync-now").click();
+  await expect(a.getByTestId("sync-status")).toContainText("Synced");
+
+  const b = await (await newPhone(browser, server, false)).newPage();
+  await b.goto("/");
+  await b.getByTestId("onboarding-sign-in").click();
+  await b.getByLabel("Username").fill("pat");
+  await b.getByLabel("Password", { exact: true }).fill("password123");
+  await b.getByTestId("account-submit").click();
+  await expect(b.getByText("Imported Pull")).toBeVisible();
+  await b.getByText("Imported Pull").click();
+  await expect(b.getByText("Dead Hang")).toBeVisible(); // the custom exercise came along too
 });
