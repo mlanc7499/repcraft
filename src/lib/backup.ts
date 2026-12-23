@@ -18,6 +18,7 @@ const workoutSet = z.object({
   reps: optNum,
   duration: optNum,
   distance: optNum,
+  floors: optNum,
   rpe: optNum,
   completed: z.boolean(),
 });
@@ -50,6 +51,7 @@ const routineSet = z.object({
   repsMax: optNum,
   duration: optNum,
   distance: optNum,
+  floors: optNum,
 });
 const routineSchema = z.object({
   id: z.string(),
@@ -78,6 +80,7 @@ const exerciseSchema = z.object({
     "weight_duration",
     "distance_duration",
     "weight_distance",
+    "floors_duration",
   ]),
   instructions: z.array(z.string()),
   images: z.array(z.string()),
@@ -293,7 +296,7 @@ export async function maybeAutoBackup(now = Date.now()) {
 
 export const CSV_HEADER = [
   "title", "start_time", "end_time", "description", "exercise_title", "superset_id", "exercise_notes",
-  "set_index", "set_type", "weight_kg", "reps", "distance_km", "duration_seconds", "rpe",
+  "set_index", "set_type", "weight_kg", "reps", "distance_km", "duration_seconds", "rpe", "floors",
 ];
 
 export function formatCsvDate(t: number) {
@@ -317,7 +320,7 @@ export function workoutsToCSV(workouts: Workout[], nameOf: (id: string) => strin
           w.name, formatCsvDate(w.startedAt), formatCsvDate(w.endedAt), w.notes ?? "", nameOf(e.exerciseId),
           e.supersetId ? ssIndex.get(e.supersetId) : "", e.notes ?? "", i, setTypeOut[s.type],
           s.weight != null ? Math.round(s.weight * 100) / 100 : "", s.reps ?? "",
-          s.distance != null ? Math.round(s.distance) / 1000 : "", s.duration ?? "", s.rpe ?? "",
+          s.distance != null ? Math.round(s.distance) / 1000 : "", s.duration ?? "", s.rpe ?? "", s.floors ?? "",
         ]);
       });
     }

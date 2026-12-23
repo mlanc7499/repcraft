@@ -15,7 +15,7 @@ unit setting never rewrites stored data and never loses precision.
 | Table | Primary key | Indexes | Contents |
 |---|---|---|---|
 | `exercises` | `id` | name, primaryMuscle, equipment, type, custom | 897 seeded library exercises (ids from free-exercise-db) + custom exercises (`custom: true`, id prefix `custom-`). `archived: true` hides an exercise without breaking history. |
-| `workouts` | `id` | startedAt, `*exerciseIds` (multi-entry), routineId, updatedAt | Finished workouts: exercises → sets (`type` normal/warmup/drop/failure, weight, reps, duration, distance, rpe, completed). `exerciseIds` is a denormalised list used for fast per-exercise history queries. `source` is `"hevy"` for imported workouts. |
+| `workouts` | `id` | startedAt, `*exerciseIds` (multi-entry), routineId, updatedAt | Finished workouts: exercises → sets (`type` normal/warmup/drop/failure, weight, reps, duration, distance, floors, rpe, completed). `exerciseIds` is a denormalised list used for fast per-exercise history queries. `source` is `"import-hevy"` for imported workouts. |
 | `routines` | `id` | folderId, order, updatedAt | Routine templates: exercises with target sets (weight, reps or `reps`–`repsMax` range, duration, distance), rest seconds, superset ids, notes. |
 | `folders` | `id` | order | Routine folders. |
 | `measurements` | `id` | type, date, `[type+date]` | Body weight, body fat % and tape measurements. |
@@ -95,5 +95,8 @@ History:
 ## CSV export
 
 `workoutsToCSV()` writes one row per set using Hevy-compatible column names with kg and km units
-(`title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe`).
+(`title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe,floors`).
 The CSV can be opened in a spreadsheet and imported back into Repcraft through the Hevy-CSV importer.
+
+Optional set fields that aren't indexed (such as `floors`, used by the "Floors & Time" exercise type) are added
+without a new schema version: older records simply don't have them, and every reader treats a missing value as empty.

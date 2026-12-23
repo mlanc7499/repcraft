@@ -18,7 +18,7 @@ import { formatPrevious } from "@/components/workout/set-row";
 import { db } from "@/lib/db";
 import { deleteCustomExercise, findAlternatives, updateExercise, EXERCISE_IMAGE_BASE } from "@/lib/repo";
 import { useExercises } from "@/lib/hooks";
-import { exerciseBests, exerciseSeries, prHistory, PR_LABEL, usesDistance, usesDuration, usesReps, usesWeight, type PRKind } from "@/lib/analytics";
+import { exerciseBests, exerciseSeries, prHistory, PR_LABEL, usesDistance, usesDuration, usesFloors, usesReps, usesWeight, type PRKind } from "@/lib/analytics";
 import { formatClock, formatDistance, formatWeight, toDisplayDistance, toDisplayWeight } from "@/lib/units";
 import { SET_TYPE_META } from "@/lib/constants";
 import { EXERCISE_TYPES } from "@/lib/types";
@@ -27,7 +27,7 @@ const EXERCISE_TYPES_LABEL = Object.fromEntries(EXERCISE_TYPES.map((t) => [t.val
 import { useSettings } from "@/store/settings";
 import { fmtDate } from "@/lib/utils";
 
-type Metric = "best1rm" | "heaviest" | "volume" | "bestReps" | "duration" | "distance";
+type Metric = "best1rm" | "heaviest" | "volume" | "bestReps" | "duration" | "distance" | "floors";
 const RANGES = { "3m": 90, "1y": 365, all: 0 } as const;
 
 function Detail() {
@@ -50,6 +50,7 @@ function Detail() {
     ...(usesReps(type) ? [{ key: "bestReps" as Metric, label: "Most Reps" }] : []),
     ...(usesDuration(type) ? [{ key: "duration" as Metric, label: "Duration" }] : []),
     ...(usesDistance(type) ? [{ key: "distance" as Metric, label: "Distance" }] : []),
+    ...(usesFloors(type) ? [{ key: "floors" as Metric, label: "Floors" }] : []),
   ];
   const [metric, setMetric] = React.useState<Metric | null>(null);
   const m = metric && metrics.some((x) => x.key === metric) ? metric : metrics[0]?.key;
@@ -62,10 +63,10 @@ function Detail() {
   const cutoff = RANGES[range] ? Date.now() - RANGES[range] * 86_400_000 : 0;
   const points = series.filter((p) => p.date >= cutoff).map((p) => ({ t: p.date, v: m ? (p[m] as number) : 0 })).filter((p) => p.v > 0);
   const displayPoints = points.map((p) => ({ ...p, v: m === "best1rm" || m === "heaviest" || m === "volume" ? toDisplayWeight(p.v, wu) : m === "distance" ? toDisplayDistance(p.v, du) : p.v }));
-  const fmtDisplay = (v: number) => (m === "best1rm" || m === "heaviest" || m === "volume" ? `${v} ${wu}` : m === "distance" ? `${v} ${du}` : m === "duration" ? formatClock(v) : `${v} reps`);
+  const fmtDisplay = (v: number) => (m === "best1rm" || m === "heaviest" || m === "volume" ? `${v} ${wu}` : m === "distance" ? `${v} ${du}` : m === "duration" ? formatClock(v) : m === "floors" ? `${v} floors` : `${v} reps`);
   const alternatives = findAlternatives(ex, list);
   const recordKinds = (Object.keys(PR_LABEL) as PRKind[]).filter((k) => bests[k]);
-  const fmtRecord = (k: PRKind, v: number) => (k === "weight" || k === "1rm" || k === "setVolume" ? formatWeight(v, wu) : k === "duration" ? formatClock(v) : k === "distance" ? formatDistance(v, du) : `${v} reps`);
+  const fmtRecord = (k: PRKind, v: number) => (k === "weight" || k === "1rm" || k === "setVolume" ? formatWeight(v, wu) : k === "duration" ? formatClock(v) : k === "distance" ? formatDistance(v, du) : k === "floors" ? `${v} floors` : `${v} reps`);
 
   return (
     <>

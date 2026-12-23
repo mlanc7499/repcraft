@@ -108,7 +108,7 @@ export function WorkoutLogger({ store, mode }: { store: StoreApi<WorkoutState>; 
   const beginFinish = async () => {
     const d = store.getState().draft!;
     // Sets with values entered but not ticked
-    const pending = d.exercises.flatMap((e) => e.sets.filter((x) => !x.completed && (x.weight != null || x.reps != null || x.duration != null || x.distance != null)).map((x) => ({ e, x })));
+    const pending = d.exercises.flatMap((e) => e.sets.filter((x) => !x.completed && (x.weight != null || x.reps != null || x.duration != null || x.distance != null || x.floors != null)).map((x) => ({ e, x })));
     if (pending.length) {
       const yes = await confirm({
         title: "Complete remaining sets?",

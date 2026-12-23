@@ -51,7 +51,7 @@ function View() {
     if (r === "downloaded") toast.success("Image saved");
   };
   const repeat = () => {
-    const r: Routine = { id: "", name: w.name, order: 0, createdAt: 0, updatedAt: 0, exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ id: s.id, type: s.type, weight: s.weight, reps: s.reps, duration: s.duration, distance: s.distance })) })) };
+    const r: Routine = { id: "", name: w.name, order: 0, createdAt: 0, updatedAt: 0, exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ id: s.id, type: s.type, weight: s.weight, reps: s.reps, duration: s.duration, distance: s.distance, floors: s.floors })) })) };
     start({ ...r, id: w.routineId ?? "" });
   };
 

@@ -3,17 +3,18 @@ import * as React from "react";
 import { Check, Trophy, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SET_TYPE_META } from "@/lib/constants";
-import { usesDistance, usesDuration, usesReps, usesWeight } from "@/lib/analytics";
+import { usesDistance, usesDuration, usesFloors, usesReps, usesWeight } from "@/lib/analytics";
 import { formatClock, fromDisplayDistance, fromDisplayWeight, parseClock, toDisplayDistance, toDisplayWeight, type DistanceUnit, type WeightUnit } from "@/lib/units";
 import type { ExerciseType, WorkoutSet } from "@/lib/types";
 import type { DraftSet } from "@/store/workout";
 
-export type Field = "weight" | "reps" | "duration" | "distance";
+export type Field = "weight" | "reps" | "duration" | "distance" | "floors";
 
 export function fieldsFor(type: ExerciseType): Field[] {
   const f: Field[] = [];
   if (usesWeight(type)) f.push("weight");
   if (usesDistance(type)) f.push("distance");
+  if (usesFloors(type)) f.push("floors");
   if (usesReps(type)) f.push("reps");
   if (usesDuration(type)) f.push("duration");
   return f;
@@ -23,6 +24,7 @@ export function fieldHeader(f: Field, type: ExerciseType, wu: WeightUnit, du: Di
   if (f === "weight") return type === "weighted_bodyweight" ? `+${wu}` : type === "assisted_bodyweight" ? `-${wu}` : wu;
   if (f === "distance") return du;
   if (f === "reps") return "Reps";
+  if (f === "floors") return "Floors";
   return "Time";
 }
 
@@ -33,6 +35,7 @@ export function missingRequired(type: ExerciseType, s: Pick<WorkoutSet, Field>):
   if (type === "weight_duration" && !s.duration) return "duration";
   if (type === "distance_duration" && !s.distance && !s.duration) return "distance";
   if (type === "weight_distance" && !s.distance) return "distance";
+  if (type === "floors_duration" && !s.floors && !s.duration) return "floors";
   return null;
 }
 
@@ -42,6 +45,7 @@ export function formatPrevious(s: WorkoutSet | undefined, type: ExerciseType, wu
   const w = s.weight != null ? toDisplayWeight(s.weight, wu) : null;
   if (usesWeight(type) && w != null) parts.push(`${type === "weighted_bodyweight" ? "+" : type === "assisted_bodyweight" ? "-" : ""}${w}${wu}`);
   if (usesDistance(type) && s.distance) parts.push(`${toDisplayDistance(s.distance, du)}${du}`);
+  if (usesFloors(type) && s.floors) parts.push(`${s.floors} fl`);
   if (usesReps(type) && s.reps != null) parts.push(parts.length ? `× ${s.reps}` : `${s.reps} reps`);
   if (usesDuration(type) && s.duration) parts.push(formatClock(s.duration));
   return parts.join(" ") || "—";
@@ -87,7 +91,7 @@ export function NumberCell({ field, value, placeholder, onCommit, wu, du, comple
     <input
       data-testid={testId}
       aria-label={field}
-      inputMode={field === "reps" || field === "duration" ? "numeric" : "decimal"}
+      inputMode={field === "reps" || field === "duration" || field === "floors" ? "numeric" : "decimal"}
       enterKeyHint="next"
       value={text}
       placeholder={placeholder}

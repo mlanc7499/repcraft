@@ -14,6 +14,7 @@ export interface SetTarget {
   repsMax?: number | null;
   duration?: number | null;
   distance?: number | null;
+  floors?: number | null;
 }
 export type DraftSet = WorkoutSet & { target?: SetTarget };
 export type DraftExercise = Omit<WorkoutExercise, "sets"> & { sets: DraftSet[] };
@@ -59,6 +60,7 @@ const newSet = (type: SetType = "normal", target?: SetTarget): DraftSet => ({
   reps: null,
   duration: null,
   distance: null,
+  floors: null,
   rpe: null,
   completed: false,
   target,
@@ -95,7 +97,7 @@ export function createWorkoutStore(persistKey: string): StoreApi<WorkoutState> {
                 restSeconds: re.restSeconds ?? null,
                 supersetId: re.supersetId ? ssMap.get(re.supersetId) ?? (ssMap.set(re.supersetId, uid("ss_")), ssMap.get(re.supersetId)!) : null,
                 sets: re.sets.map((rs) =>
-                  newSet(rs.type, { weight: rs.weight, reps: rs.reps, repsMax: rs.repsMax, duration: rs.duration, distance: rs.distance }),
+                  newSet(rs.type, { weight: rs.weight, reps: rs.reps, repsMax: rs.repsMax, duration: rs.duration, distance: rs.distance, floors: rs.floors }),
                 ),
               })),
             };

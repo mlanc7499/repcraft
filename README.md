@@ -10,7 +10,7 @@ optional cloud sync.
 
 **Workout logging**
 - Start an empty workout, a saved routine, or today's scheduled routine
-- Weight × reps, bodyweight reps, weighted or assisted bodyweight, duration, distance + time, weight + distance
+- Weight × reps, bodyweight reps, weighted or assisted bodyweight, duration, distance + time, weight + distance, floors + time (stair climbers)
 - Warm-up, normal, drop and failure sets (tap the set number). Swipe left to delete (with undo). Move sets up or down.
 - The "Previous" column shows what you did last time. Ticking an empty set uses those values. Tap "Previous" to copy them in.
 - Routine targets (weight, rep ranges such as `8-12`) show as placeholders

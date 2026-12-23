@@ -9,7 +9,8 @@ export type ExerciseType =
   | "duration"
   | "weight_duration"
   | "distance_duration"
-  | "weight_distance";
+  | "weight_distance"
+  | "floors_duration";
 
 export const EXERCISE_TYPES: { value: ExerciseType; label: string }[] = [
   { value: "weight_reps", label: "Weight & Reps" },
@@ -20,6 +21,7 @@ export const EXERCISE_TYPES: { value: ExerciseType; label: string }[] = [
   { value: "weight_duration", label: "Weight & Duration" },
   { value: "distance_duration", label: "Distance & Duration" },
   { value: "weight_distance", label: "Weight & Distance" },
+  { value: "floors_duration", label: "Floors & Time" },
 ];
 
 export interface Exercise {
@@ -51,6 +53,7 @@ export interface WorkoutSet {
   reps?: number | null;
   duration?: number | null; // seconds
   distance?: number | null; // meters
+  floors?: number | null; // stair climber floors
   rpe?: number | null;
   completed: boolean;
 }
@@ -86,6 +89,7 @@ export interface RoutineSet {
   repsMax?: number | null; // rep range upper bound
   duration?: number | null;
   distance?: number | null;
+  floors?: number | null;
 }
 
 export interface RoutineExercise {

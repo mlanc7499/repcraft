@@ -87,3 +87,33 @@ test("import Hevy CSV, then export CSV and JSON", async ({ page }) => {
   expect(backup.app).toBe("repcraft");
   expect(backup.data.workouts).toHaveLength(2);
 });
+
+test("floors & time exercise: log floors, see the record", async ({ page }) => {
+  await page.goto("/exercises/");
+  await page.getByTestId("create-exercise").click();
+  await page.getByLabel("Exercise name").fill("Stair Climber");
+  await page.getByLabel("Exercise type").selectOption("floors_duration");
+  await page.getByLabel("Primary muscle group").selectOption("Quadriceps");
+  await page.getByTestId("save-exercise").click();
+  await expect(page.getByTestId("exercise-title")).toHaveText("Stair Climber");
+
+  await startEmpty(page);
+  await addExercise(page, "stair climber");
+  const row = page.getByTestId("set-row").first();
+  await expect(page.getByTestId("exercise-card").first()).toContainText("Floors");
+  await row.getByTestId("complete-set").click(); // empty: refused
+  await expect(row.getByTestId("complete-set")).toHaveAttribute("aria-pressed", "false");
+  await row.getByTestId("input-floors").fill("42");
+  await row.getByTestId("input-duration").fill("1230");
+  await row.getByTestId("complete-set").click();
+  await expect(row.getByTestId("input-duration")).toHaveValue("12:30");
+  await finishWorkout(page);
+  await expect(page.getByText("42 fl 12:30")).toBeVisible();
+
+  await page.goto("/exercises/");
+  await page.getByRole("tab", { name: "Custom" }).click();
+  await page.getByTestId("exercise-row").first().click();
+  await page.getByRole("tab", { name: "Records" }).click();
+  await expect(page.getByText("Most Floors")).toBeVisible();
+  await expect(page.getByText("42 floors").first()).toBeVisible();
+});

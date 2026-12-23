@@ -150,6 +150,8 @@ export async function previewHevyCSV(text: string): Promise<HevyImportPreview> {
         reps: num(r.reps),
         distance: distCol ? toM(num(r[distCol])) : null,
         duration: num(r.duration_seconds),
+        // Floors: our own export's column, or Hevy's custom metric on stair-climber exercises.
+        floors: num(r.floors) ?? (/floor|stair/i.test(title) ? num(r.custom_metric) : null),
         rpe: num(r.rpe),
         completed: true,
       });
@@ -168,9 +170,10 @@ export async function previewHevyCSV(text: string): Promise<HevyImportPreview> {
   // Infer the logging type of newly created exercises from the data they contain.
   for (const ex of created.values()) {
     const sets = workouts.flatMap((w) => w.exercises.filter((e) => e.exerciseId === ex.id).flatMap((e) => e.sets));
-    const has = (k: "weight" | "reps" | "duration" | "distance") => sets.some((s) => (s[k] ?? 0) > 0);
+    const has = (k: "weight" | "reps" | "duration" | "distance" | "floors") => sets.some((s) => (s[k] ?? 0) > 0);
     let type: ExerciseType = "weight_reps";
-    if (has("distance")) type = has("weight") ? "weight_distance" : "distance_duration";
+    if (has("floors")) type = "floors_duration";
+    else if (has("distance")) type = has("weight") ? "weight_distance" : "distance_duration";
     else if (has("duration") && !has("reps")) type = has("weight") ? "weight_duration" : "duration";
     else if (has("reps") && !has("weight")) type = "reps_only";
     // Hevy logs the machine's assistance as the weight of an "(Assisted)" exercise.

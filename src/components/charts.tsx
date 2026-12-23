@@ -35,7 +35,7 @@ export function TrendChart({ data, fmt, height = 200, dateFmt = shortDate, testI
           </defs>
           <CartesianGrid vertical={false} stroke="var(--border)" />
           <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} scale="time" tickFormatter={dateFmt} {...axisProps} minTickGap={28} />
-          <YAxis {...axisProps} width={48} tickFormatter={(v: number) => fmt(v).replace(/ (kg|lbs)$/, "")} domain={["auto", "auto"]} />
+          <YAxis {...axisProps} width={48} tickFormatter={(v: number) => fmt(v).replace(/ [a-z]+$/i, "")} domain={["auto", "auto"]} />
           <Tooltip content={<TooltipBox fmt={fmt} dateFmt={dateFmt} />} cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3" }} />
           <Area type="monotone" dataKey="v" stroke="var(--accent)" strokeWidth={2} fill={`url(#g${id})`} dot={data.length < 30 ? { r: 3.5, fill: "var(--accent)", stroke: "var(--surface)", strokeWidth: 2 } : false} activeDot={{ r: 6, stroke: "var(--surface)", strokeWidth: 2 }} isAnimationActive={false} />
         </AreaChart>
@@ -52,7 +52,7 @@ export function BarTrend({ data, fmt, height = 180, testId }: { data: Point[]; f
         <BarChart data={data} margin={{ top: 8, right: 4, left: -12, bottom: 0 }} barCategoryGap={4}>
           <CartesianGrid vertical={false} stroke="var(--border)" />
           <XAxis dataKey="label" {...axisProps} interval="preserveStartEnd" minTickGap={10} />
-          <YAxis {...axisProps} width={48} tickFormatter={(v: number) => fmt(v).replace(/ (kg|lbs)$/, "")} allowDecimals={false} />
+          <YAxis {...axisProps} width={48} tickFormatter={(v: number) => fmt(v).replace(/ [a-z]+$/i, "")} allowDecimals={false} />
           <Tooltip content={<TooltipBox fmt={fmt} dateFmt={shortDate} />} cursor={{ fill: "var(--surface-2)" }} />
           <Bar dataKey="v" fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
         </BarChart>

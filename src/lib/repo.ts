@@ -212,6 +212,7 @@ export async function workoutToRoutine(w: Workout, name = w.name, folderId: stri
           reps: s.reps ?? null,
           duration: s.duration ?? null,
           distance: s.distance ?? null,
+          floors: s.floors ?? null,
         })),
       })),
     ),
@@ -300,6 +301,7 @@ export async function updateRoutineFromWorkout(routineId: string, w: Workout) {
         repsMax: old?.sets[k]?.repsMax ?? null,
         duration: s.duration ?? null,
         distance: s.distance ?? null,
+        floors: s.floors ?? null,
       })),
     };
   });

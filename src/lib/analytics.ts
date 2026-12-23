@@ -8,7 +8,8 @@ export const usesWeight = (t: ExerciseType) =>
   t === "weight_reps" || t === "weighted_bodyweight" || t === "assisted_bodyweight" || t === "weight_duration" || t === "weight_distance";
 export const usesReps = (t: ExerciseType) =>
   t === "weight_reps" || t === "reps_only" || t === "weighted_bodyweight" || t === "assisted_bodyweight";
-export const usesDuration = (t: ExerciseType) => t === "duration" || t === "weight_duration" || t === "distance_duration";
+export const usesDuration = (t: ExerciseType) => t === "duration" || t === "weight_duration" || t === "distance_duration" || t === "floors_duration";
+export const usesFloors = (t: ExerciseType) => t === "floors_duration";
 export const usesDistance = (t: ExerciseType) => t === "distance_duration" || t === "weight_distance";
 
 /** Estimated one-rep max (Epley). Only meaningful for 1–12 reps; returns 0 for invalid input. */
@@ -47,7 +48,7 @@ export function workoutDurationSec(w: Pick<Workout, "startedAt" | "endedAt">): n
 
 // ---------- Personal records ----------
 
-export type PRKind = "weight" | "1rm" | "setVolume" | "reps" | "duration" | "distance";
+export type PRKind = "weight" | "1rm" | "setVolume" | "reps" | "duration" | "distance" | "floors";
 export const PR_LABEL: Record<PRKind, string> = {
   weight: "Heaviest Weight",
   "1rm": "Best 1RM",
@@ -55,6 +56,7 @@ export const PR_LABEL: Record<PRKind, string> = {
   reps: "Most Reps",
   duration: "Longest Duration",
   distance: "Longest Distance",
+  floors: "Most Floors",
 };
 
 export interface PRRecord {
@@ -75,6 +77,7 @@ function setMetrics(s: WorkoutSet, type: ExerciseType): Partial<{ [K in PRKind]:
   if (usesReps(type) && s.reps) m.reps = s.reps;
   if (usesDuration(type) && s.duration) m.duration = s.duration;
   if (usesDistance(type) && s.distance) m.distance = s.distance;
+  if (usesFloors(type) && s.floors) m.floors = s.floors;
   return m;
 }
 
@@ -171,7 +174,7 @@ export function exerciseSeries(workouts: Workout[], exerciseId: string, type: Ex
     .map((w) => {
       const sets = w.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets).filter(eligible);
       if (!sets.length) return null;
-      let heaviest = 0, best1rm = 0, volume = 0, reps = 0, bestReps = 0, duration = 0, distance = 0;
+      let heaviest = 0, best1rm = 0, volume = 0, reps = 0, bestReps = 0, duration = 0, distance = 0, floors = 0;
       for (const s of sets) {
         heaviest = Math.max(heaviest, s.weight || 0);
         best1rm = Math.max(best1rm, estimate1RM(s.weight, s.reps));
@@ -180,8 +183,9 @@ export function exerciseSeries(workouts: Workout[], exerciseId: string, type: Ex
         bestReps = Math.max(bestReps, s.reps || 0);
         duration += s.duration || 0;
         distance += s.distance || 0;
+        floors += s.floors || 0;
       }
-      return { date: w.startedAt, workoutId: w.id, heaviest, best1rm, volume, reps, bestReps, duration, distance, sets: sets.length };
+      return { date: w.startedAt, workoutId: w.id, heaviest, best1rm, volume, reps, bestReps, duration, distance, floors, sets: sets.length };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
 }
