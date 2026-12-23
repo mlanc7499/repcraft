@@ -3,6 +3,8 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Toaster, toast } from "sonner";
+import { startUpdateWatch } from "@/lib/updates";
+import { UpdateBar } from "@/components/update-bar";
 import { ChartNoAxesColumn, Dumbbell, House, UserRound, ChevronUp } from "lucide-react";
 import { useStore } from "zustand";
 import { ensureSeeded } from "@/lib/repo";
@@ -130,30 +132,6 @@ function RestTimerWatcher() {
   return null;
 }
 
-/**
- * Registers the service worker and offers a refresh when a new version has been installed.
- * The worker activates new versions right away; the page still runs the old code until reloaded.
- */
-function watchForUpdates() {
-  const sw = navigator.serviceWorker;
-  const hadController = !!sw.controller; // false on the very first visit: nothing to update from
-  let shown = false;
-  sw.addEventListener("controllerchange", () => {
-    if (!hadController || shown) return;
-    shown = true;
-    toast("A new version of Repcraft is ready", {
-      id: "app-update",
-      duration: Infinity,
-      action: { label: "Refresh", onClick: () => location.reload() },
-    });
-  });
-  sw.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` })
-    .then((reg) => {
-      // Phones rarely check for updates on their own while the app stays open in the background.
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
-    })
-    .catch((e) => console.warn("SW registration failed", e));
-}
 
 function useAppInit(setReady: (v: boolean) => void) {
   const autoBackup = useSettings((s) => s.autoBackup);
@@ -178,7 +156,7 @@ function useAppInit(setReady: (v: boolean) => void) {
       });
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      watchForUpdates();
+      startUpdateWatch();
     }
     const unlock = () => unlockAudio();
     window.addEventListener("pointerdown", unlock, { once: true });
@@ -210,13 +188,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  if (!onboarded) return <Onboarding />;
+  if (!onboarded) return <><Onboarding /><UpdateBar /></>;
   return (
     <ConfirmProvider>
       <div className="min-h-dvh">{children}</div>
       {!full && <BottomNav path={pathname} />}
       {pathname !== "/workout/active" && <ActiveWorkoutBar withNav={!full} />}
       <RestTimerWatcher />
+      <UpdateBar />
       <Toaster position="bottom-center" theme={toastTheme} closeButton={false} duration={2800} toastOptions={{ classNames: { toast: "!bg-surface !text-foreground !border-border !rounded-2xl !shadow-lg", description: "!text-muted", success: "[&_[data-title]]:!text-success", error: "[&_[data-title]]:!text-danger" } }} offset={{ bottom: "calc(env(safe-area-inset-bottom) + 140px)" }} mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 140px)" }} />
     </ConfirmProvider>
   );

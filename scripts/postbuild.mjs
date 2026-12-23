@@ -2,6 +2,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { execSync } from "node:child_process";
+
+// Same as buildId() in next.config.ts.
+function buildId() {
+  if (process.env.BUILD_ID) return process.env.BUILD_ID;
+  try { return execSync("git rev-parse --short=10 HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { return "dev"; }
+}
 
 const OUT = path.resolve("out");
 if (!fs.existsSync(OUT)) throw new Error("out/ not found – run next build first");
@@ -13,7 +20,9 @@ const files = [];
     else files.push(path.relative(OUT, p).split(path.sep).join("/"));
   }
 })(OUT);
-const precache = files.filter((f) => f !== "sw.js" && !f.endsWith(".map"));
+// version.json is always fetched fresh from the server, never precached.
+fs.writeFileSync(path.join(OUT, "version.json"), JSON.stringify({ build: buildId() }));
+const precache = files.filter((f) => f !== "sw.js" && f !== "version.json" && !f.endsWith(".map"));
 const tpl = fs.readFileSync(path.resolve("scripts/sw-template.js"), "utf8");
 const hash = crypto.createHash("sha256").update(tpl);
 for (const f of precache.sort()) hash.update(f).update(fs.readFileSync(path.join(OUT, f)));

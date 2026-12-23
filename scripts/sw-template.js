@@ -60,6 +60,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  // The update check must reach the server, not this worker's cache.
+  if (url.pathname === BASE + "version.json") return;
 
   // App shell: cache-first from THIS version's precache, falling back to network.
   // (A bare caches.match searches the oldest cache first, which served the previous

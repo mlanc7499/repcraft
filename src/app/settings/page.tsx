@@ -12,6 +12,7 @@ import { Sheet } from "@/components/ui/sheet";
 import Link from "next/link";
 import { AccountCard } from "@/components/account-card";
 import { RestNotificationsRow } from "@/components/rest-notifications-row";
+import { AppVersionRow } from "@/components/app-version-row";
 import { getLook } from "@/lib/looks";
 import { applyRelink, planRelink, type RelinkPlan } from "@/lib/relink";
 import { useConfirm } from "@/components/ui/dialog";
@@ -217,6 +218,11 @@ export default function SettingsPage() {
         <SectionTitle>Cloud & social</SectionTitle>
         <Card className="divide-y divide-border">
           <Link href="/social" className="flex items-center gap-3 px-4 py-3"><Cloud className="h-5 w-5 text-accent" /><div><div className="text-[15px]">Cloud sync & friends</div><div className="text-[12px] text-muted">{cloudEnabled ? "Configured – sign in to sync" : "Optional – not configured (everything works offline without it)"}</div></div></Link>
+        </Card>
+
+        <SectionTitle>App</SectionTitle>
+        <Card>
+          <AppVersionRow />
         </Card>
 
         <SectionTitle>Danger zone</SectionTitle>

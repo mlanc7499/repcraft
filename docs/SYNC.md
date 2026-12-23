@@ -31,7 +31,10 @@ On iPhone this needs the Home Screen app on iOS 16.4 or later.
 The VAPID private key is a Worker secret (`wrangler secret put VAPID_PRIVATE_JWK`); the public key is in `wrangler.toml`.
 
 ## Updates
-When a new version has been installed in the background, the app shows "A new version of Repcraft is ready", with a Refresh button.
+Each build writes `version.json` (the git commit). The app checks it on start, whenever it comes back to the
+foreground, and every 15 minutes. If the server has a newer build, a bar across the top says "Update available"
+while the new version downloads, then "Update ready" with an Update button. Settings → App shows the version
+and has Check for updates. `version.json` is never cached by the service worker.
 
 ## Working on the server
 ```
