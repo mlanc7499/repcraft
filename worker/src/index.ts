@@ -10,10 +10,21 @@
  * other devices. Every query is scoped to the signed-in user's id, so no account can read another's data.
  */
 
+import { isPushEndpoint, type PushSubscriptionJSON } from "./webpush";
+export { PushTimer } from "./push-timer";
+
 export interface Env {
   DB: D1Database;
   ALLOWED_ORIGINS: string;
+  PUSH_TIMER: DurableObjectNamespace<import("./push-timer").PushTimer>;
+  VAPID_PUBLIC_KEY: string;
+  VAPID_PRIVATE_JWK: string;
+  VAPID_SUBJECT: string;
+  /** Local testing only: also accept push endpoints starting with this. */
+  PUSH_TEST_ENDPOINT_PREFIX?: string;
 }
+
+const MAX_REST_MS = 2 * 3600 * 1000;
 
 const KINDS = new Set(["workout", "routine", "folder", "exercise", "measurement", "photo", "profile", "settings"]);
 const PBKDF2_ITERATIONS = 100_000; // the maximum Workers' WebCrypto allows
@@ -213,6 +224,38 @@ async function pull(url: URL, env: Env, userId: string) {
   return { records: out, rev: out.length ? out[out.length - 1].rev : since, more };
 }
 
+// ---------- rest-timer notifications (no account needed) ----------
+async function pushTimerFor(env: Env, endpoint: string) {
+  const id = env.PUSH_TIMER.idFromName(hex(await crypto.subtle.digest("SHA-256", enc.encode(endpoint))));
+  return env.PUSH_TIMER.get(id);
+}
+function str(v: unknown, max: number, fallback: string) {
+  return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : fallback;
+}
+async function pushSchedule(req: Request, env: Env) {
+  const b = await body<{ subscription?: PushSubscriptionJSON; at?: number; title?: string; body?: string }>(req);
+  const sub = b.subscription;
+  if (!sub || typeof sub.endpoint !== "string" || sub.endpoint.length > 1000 || typeof sub.keys?.p256dh !== "string" || typeof sub.keys?.auth !== "string")
+    throw new HttpError(400, "Missing notification subscription.");
+  if (!isPushEndpoint(sub.endpoint, env.PUSH_TEST_ENDPOINT_PREFIX)) throw new HttpError(400, "Unsupported push service.");
+  const at = Number(b.at);
+  if (!Number.isFinite(at) || at < Date.now() - 5000 || at > Date.now() + MAX_REST_MS) throw new HttpError(400, "Bad time.");
+  const job = {
+    sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh.slice(0, 200), auth: sub.keys.auth.slice(0, 100) } },
+    at: Math.max(at, Date.now()),
+    title: str(b.title, 80, "Rest is over"),
+    body: str(b.body, 160, "Time for your next set."),
+  };
+  await (await pushTimerFor(env, sub.endpoint)).schedule(job);
+  return { ok: true };
+}
+async function pushCancel(req: Request, env: Env) {
+  const b = await body<{ endpoint?: string }>(req);
+  if (typeof b.endpoint !== "string" || !isPushEndpoint(b.endpoint, env.PUSH_TEST_ENDPOINT_PREFIX)) throw new HttpError(400, "Unsupported push service.");
+  await (await pushTimerFor(env, b.endpoint)).cancel();
+  return { ok: true };
+}
+
 async function route(req: Request, env: Env): Promise<unknown> {
   const url = new URL(req.url);
   const p = url.pathname.replace(/\/+$/, "");
@@ -221,6 +264,9 @@ async function route(req: Request, env: Env): Promise<unknown> {
   if (m === "POST" && p === "/v1/signup") return signup(req, env);
   if (m === "POST" && p === "/v1/login") return login(req, env);
   if (m === "POST" && p === "/v1/recover") return recover(req, env);
+  if (m === "GET" && p === "/v1/push/key") return { publicKey: env.VAPID_PUBLIC_KEY };
+  if (m === "POST" && p === "/v1/push/schedule") return pushSchedule(req, env);
+  if (m === "POST" && p === "/v1/push/cancel") return pushCancel(req, env);
   const a = await auth(req, env);
   if (m === "GET" && p === "/v1/me") return { username: a.username };
   if (m === "POST" && p === "/v1/logout") {

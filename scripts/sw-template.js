@@ -87,3 +87,26 @@ self.addEventListener("fetch", (event) => {
     }
   })());
 });
+
+// Rest-timer notifications (sent by the sync server when a rest ends while the app is in the background).
+self.addEventListener("push", (event) => {
+  let msg = {};
+  try { msg = event.data ? event.data.json() : {}; } catch { /* plain text or empty */ }
+  event.waitUntil(self.registration.showNotification(msg.title || "Rest is over", {
+    body: msg.body || "Time for your next set.",
+    tag: msg.tag || "rest-timer",
+    renotify: true,
+    icon: BASE + "icons/icon-192.png",
+    badge: BASE + "icons/icon-192.png",
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const open = all.find((c) => new URL(c.url).pathname.startsWith(BASE));
+    if (open) return open.focus();
+    return self.clients.openWindow(BASE + "workout/");
+  })());
+});

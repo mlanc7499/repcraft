@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import Link from "next/link";
 import { AccountCard } from "@/components/account-card";
+import { RestNotificationsRow } from "@/components/rest-notifications-row";
 import { getLook } from "@/lib/looks";
 import { applyRelink, planRelink, type RelinkPlan } from "@/lib/relink";
 import { useConfirm } from "@/components/ui/dialog";
@@ -166,6 +167,7 @@ export default function SettingsPage() {
             </Select>
           </Row>
           <Row label="Timer sound" sub="Plays when rest is over (app must be open)"><Switch checked={s.timerSound} onCheckedChange={(v) => s.set({ timerSound: v })} /></Row>
+          <RestNotificationsRow />
           <Row label="Haptics & vibration" sub="Where the device supports it"><Switch checked={s.vibration} onCheckedChange={(v) => s.set({ vibration: v })} /></Row>
           <Row label="Keep screen awake" sub="During an active workout"><Switch checked={s.keepAwake} onCheckedChange={(v) => s.set({ keepAwake: v })} /></Row>
         </Card>

@@ -1,0 +1,81 @@
+import { test, expect, type Page } from "@playwright/test";
+import { SYNC } from "./fake-sync";
+import { addExercise, logSet, startEmpty } from "./helpers";
+
+const FAKE_SUB = { endpoint: "https://web.push.apple.com/fake-device", keys: { p256dh: "BPk", auth: "au" } };
+
+/** Pretends to be the Home Screen app with push support; the browser's push service is faked. */
+async function asHomeScreenApp(page: Page) {
+  await page.addInitScript((sub) => {
+    Object.defineProperty(Navigator.prototype, "standalone", { get: () => true });
+    Notification.requestPermission = async () => "granted";
+    PushManager.prototype.getSubscription = async () => null;
+    PushManager.prototype.subscribe = async () => ({ toJSON: () => sub }) as unknown as PushSubscription;
+  }, FAKE_SUB);
+}
+function setVisibility(page: Page, state: "hidden" | "visible") {
+  return page.evaluate((s) => {
+    Object.defineProperty(document, "visibilityState", { get: () => s, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
+}
+
+test("rest timer notification is scheduled when leaving the app and cancelled on return", async ({ page }) => {
+  const calls: { path: string; body: Record<string, unknown> }[] = [];
+  await page.route(`${SYNC}/**`, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/v1/push/key") return route.fulfill({ json: { publicKey: "BG2ymBhg4G5d2fVgXyweaUSJYhe8QbAWPw_suRhfzBbLp7-wg90cA_eQP4Cxp0hrPEswiev1rCfD8AHFFkn9Bas" } });
+    calls.push({ path, body: JSON.parse(route.request().postData() || "{}") });
+    return route.fulfill({ json: { ok: true } });
+  });
+  await asHomeScreenApp(page);
+  await page.goto("/settings/");
+  await page.getByTestId("rest-notify").click();
+  await expect(page.getByText("Notifications on")).toBeVisible();
+  await expect(page.getByTestId("rest-notify")).toBeChecked();
+
+  // No timer running: leaving the app schedules nothing.
+  await setVisibility(page, "hidden");
+  await setVisibility(page, "visible");
+  expect(calls).toHaveLength(0);
+
+  await startEmpty(page);
+  await addExercise(page, "bench press");
+  await logSet(page, 0, 0, "60", "8"); // starts the rest timer
+  const endsAt = await page.evaluate(() => JSON.parse(localStorage.getItem("repcraft-rest-timer")!).state.endsAt);
+  expect(endsAt).toBeGreaterThan(Date.now());
+
+  await setVisibility(page, "hidden");
+  await expect.poll(() => calls.length).toBe(1);
+  expect(calls[0].path).toBe("/v1/push/schedule");
+  expect(calls[0].body).toMatchObject({ subscription: FAKE_SUB, at: endsAt, title: "Rest is over" });
+  expect(String(calls[0].body.body)).toContain("Bench Press");
+
+  await setVisibility(page, "visible");
+  await expect.poll(() => calls.length).toBe(2);
+  expect(calls[1]).toEqual({ path: "/v1/push/cancel", body: { endpoint: FAKE_SUB.endpoint } });
+
+  // Turning it off stops it.
+  await page.goto("/settings/");
+  await page.getByTestId("rest-notify").click();
+  await expect(page.getByTestId("rest-notify")).not.toBeChecked();
+});
+
+test("in Safari (not the Home Screen app) the switch explains what to do", async ({ page }) => {
+  await page.goto("/settings/");
+  await expect(page.getByTestId("rest-notify-sub")).toHaveText("Open Repcraft from your Home Screen to use this");
+  await expect(page.getByTestId("rest-notify")).toBeDisabled();
+});
+
+test("a push from the server shows the notification", async ({ page, context }) => {
+  await context.grantPermissions(["notifications"]);
+  await page.goto("/");
+  const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("ServiceWorker.enable");
+  const regId = await new Promise<string>((resolve) => {
+    cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => { const r = e.registrations.find((x) => x.scopeURL === scope); if (r) resolve(r.registrationId); });
+  });
+  await cdp.send("ServiceWorker.deliverPushMessage", { origin: new URL(scope).origin, registrationId: regId, data: JSON.stringify({ title: "Rest is over", body: "Bench Press: time for your next set.", tag: "rest-timer" }) });
+  await expect.poll(() => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title} | ${n.body}`))).toEqual(["Rest is over | Bench Press: time for your next set."]);
+});

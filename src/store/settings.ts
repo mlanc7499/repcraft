@@ -13,6 +13,7 @@ export interface Settings {
   defaultRestSeconds: number;
   weekStartsOn: 0 | 1;
   timerSound: boolean;
+  restNotifications: boolean;
   vibration: boolean;
   keepAwake: boolean;
   autoBackup: boolean;
@@ -38,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultRestSeconds: 90,
   weekStartsOn: 1,
   timerSound: true,
+  restNotifications: false,
   vibration: true,
   keepAwake: true,
   autoBackup: true,

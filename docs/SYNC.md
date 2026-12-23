@@ -19,11 +19,26 @@ Accounts are optional. Without one, everything stays on the device, exactly as b
 - **When:** on app open, when the app returns to the foreground, when the connection comes back, and 3 s after any change.
   It also runs from Settings → Account → Sync now.
 
+## Rest-timer notifications
+Optional, and no account needed: Settings → Timers → Rest timer notifications.
+If a rest timer is running when you leave the app, the app asks the server to push a notification at the end time.
+Coming back to the app cancels it. One Durable Object per push subscription holds at most one pending
+notification and fires it with an alarm. It stores only the browser's anonymous push address, the time and the text,
+and deletes them once sent. Messages are encrypted (RFC 8291) and signed with VAPID (RFC 8292).
+Only real push services (Apple, Google, Mozilla, Microsoft) are accepted as endpoints.
+On iPhone this needs the Home Screen app on iOS 16.4 or later.
+
+The VAPID private key is a Worker secret (`wrangler secret put VAPID_PRIVATE_JWK`); the public key is in `wrangler.toml`.
+
+## Updates
+When a new version has been installed in the background, the app shows "A new version of Repcraft is ready", with a Refresh button.
+
 ## Working on the server
 ```
 cd worker && npm install
 npm run migrate:local && npm run dev      # local server on :8787
 node test/api.test.mjs                    # 25 end-to-end checks (pass a URL to test another server)
+node test/push.test.mjs                   # notifications: needs .dev.vars with VAPID_PRIVATE_JWK and PUSH_TEST_ENDPOINT_PREFIX=http://localhost:8899/
 npm run migrate:remote && npm run deploy  # needs CLOUDFLARE_API_TOKEN
 ```
 To build the app against another server, set `NEXT_PUBLIC_SYNC_URL` at build time,

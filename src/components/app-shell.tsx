@@ -13,6 +13,7 @@ import { getLook } from "@/lib/looks";
 import { Onboarding } from "@/components/onboarding";
 import { db } from "@/lib/db";
 import { startSync } from "@/lib/sync";
+import { startRestNotifications } from "@/lib/notify";
 import { activeWorkoutStore } from "@/store/workout";
 import { remainingSeconds, useRestTimer } from "@/store/timer";
 import { beep, haptic, setHapticsEnabled, unlockAudio } from "@/lib/haptics";
@@ -129,6 +130,31 @@ function RestTimerWatcher() {
   return null;
 }
 
+/**
+ * Registers the service worker and offers a refresh when a new version has been installed.
+ * The worker activates new versions right away; the page still runs the old code until reloaded.
+ */
+function watchForUpdates() {
+  const sw = navigator.serviceWorker;
+  const hadController = !!sw.controller; // false on the very first visit: nothing to update from
+  let shown = false;
+  sw.addEventListener("controllerchange", () => {
+    if (!hadController || shown) return;
+    shown = true;
+    toast("A new version of Repcraft is ready", {
+      id: "app-update",
+      duration: Infinity,
+      action: { label: "Refresh", onClick: () => location.reload() },
+    });
+  });
+  sw.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` })
+    .then((reg) => {
+      // Phones rarely check for updates on their own while the app stays open in the background.
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+    })
+    .catch((e) => console.warn("SW registration failed", e));
+}
+
 function useAppInit(setReady: (v: boolean) => void) {
   const autoBackup = useSettings((s) => s.autoBackup);
   const vibration = useSettings((s) => s.vibration);
@@ -147,11 +173,12 @@ function useAppInit(setReady: (v: boolean) => void) {
       .finally(() => {
         if (cancelled) return;
         startSync();
+        startRestNotifications();
         setReady(true);
       });
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      navigator.serviceWorker.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` }).catch((e) => console.warn("SW registration failed", e));
+      watchForUpdates();
     }
     const unlock = () => unlockAudio();
     window.addEventListener("pointerdown", unlock, { once: true });

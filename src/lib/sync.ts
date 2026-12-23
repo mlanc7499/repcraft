@@ -28,7 +28,7 @@ const PUSH_BATCH = 100;
 const PUSH_BYTES = 4_000_000;
 const MAX_ITEM_BYTES = 1_900_000;
 /** Settings that describe the device rather than the person are not synced. */
-const LOCAL_ONLY_SETTINGS: (keyof Settings)[] = ["onboarded"];
+const LOCAL_ONLY_SETTINGS: (keyof Settings)[] = ["onboarded", "restNotifications"];
 
 export interface Account { username: string; token: string; rev: number; lastSync: number | null }
 

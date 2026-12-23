@@ -98,6 +98,10 @@ Create a free account in Settings → Account (or "Already have an account? Sign
 to back up your data and sync it across phones. Username and password only, no email; a recovery code is shown once at sign-up.
 The server is a small Cloudflare Worker in `worker/`. Details: [docs/SYNC.md](docs/SYNC.md).
 
+## Rest-timer notifications (optional)
+Settings → Rest timer notifications alerts you when rest ends while the phone is locked or you're in another app.
+On iPhone it works in the Home Screen app (iOS 16.4+). No account needed.
+
 ## Privacy
 
 There are no accounts. Everything a person logs is stored only in their own browser's database (IndexedDB) on

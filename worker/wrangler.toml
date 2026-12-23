@@ -6,9 +6,20 @@ compatibility_date = "2026-12-01"
 [vars]
 # Sites allowed to call this server (comma-separated).
 ALLOWED_ORIGINS = "https://mlanc7499.github.io,http://localhost:4173,http://localhost:3000"
+VAPID_PUBLIC_KEY = "BG2ymBhg4G5d2fVgXyweaUSJYhe8QbAWPw_suRhfzBbLp7-wg90cA_eQP4Cxp0hrPEswiev1rCfD8AHFFkn9Bas"
+VAPID_SUBJECT = "https://mlanc7499.github.io/repcraft/"
+# VAPID_PRIVATE_JWK is a secret: `wrangler secret put VAPID_PRIVATE_JWK` (or .dev.vars locally)
 
 [[d1_databases]]
 binding = "DB"
 database_name = "repcraft-sync"
 database_id = "386cacdb-06e6-40b0-863d-c42792496ff3"
 migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "PUSH_TIMER"
+class_name = "PushTimer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PushTimer"]
