@@ -43,8 +43,16 @@ test("install a program template with weekly schedule", async ({ page }) => {
   await page.getByTestId("program-ppl").click();
   await page.getByTestId("install-program").click();
   await expect(page).toHaveURL(/\/workout\/?$/);
+  // Folders start closed.
+  const folder = page.getByTestId("folder-Push / Pull / Legs");
+  await expect(folder).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("routine-card")).toHaveCount(0);
+  await folder.click();
   await expect(page.getByTestId("routine-card")).toHaveCount(3);
-  await expect(page.getByText("Push / Pull / Legs").first()).toBeVisible();
+  // An opened folder stays open when you come back to the tab...
+  await page.goto("/");
+  await page.goto("/workout/");
+  await expect(page.getByTestId("routine-card")).toHaveCount(3);
   await page.goto("/programs/");
   await expect(page.getByLabel("Monday routine")).toHaveValue(/r_/);
   await expect(page.getByLabel("Sunday routine")).toHaveValue("");
@@ -67,4 +75,30 @@ test("save a finished workout as a routine", async ({ page }) => {
   await expect(page.getByText("Saved as a new routine")).toBeVisible();
   await page.goto("/workout/");
   await expect(page.getByTestId("routine-card")).toContainText("Core");
+});
+
+test("routine library: covers, add a single routine, then a whole program", async ({ page }) => {
+  await page.goto("/workout/");
+  await page.getByRole("link", { name: "Library" }).click();
+  await expect(page).toHaveURL(/\/programs\/?$/);
+  for (const id of ["ppl", "upper-lower", "full-body", "strength-5x5", "bro-split", "glutes-legs", "dumbbell-only", "starter-2day"])
+    await expect(page.getByTestId(`program-${id}`)).toBeVisible();
+  const cover = page.getByTestId("program-glutes-legs").locator("img");
+  await expect(cover).toHaveAttribute("src", /free-exercise-db\/main\/exercises\/Barbell_Hip_Thrust\/0\.jpg$/);
+
+  await page.getByTestId("program-glutes-legs").click();
+  await page.getByTestId("add-routine-0").click();
+  await expect(page.getByText("Lower A (Glutes) added to My Routines")).toBeVisible();
+  await page.goto("/workout/");
+  // Not in a folder, so it's shown without opening anything.
+  await expect(page.getByTestId("routine-card")).toHaveCount(1);
+  await expect(page.getByTestId("routine-card")).toContainText("Lower A (Glutes)");
+
+  await page.goto("/programs/");
+  await page.getByTestId("program-dumbbell-only").click();
+  await page.getByTestId("install-program").click();
+  await expect(page.getByTestId("folder-Dumbbells Only")).toBeVisible();
+  await expect(page.getByTestId("routine-card")).toHaveCount(1);
+  await page.getByTestId("folder-Dumbbells Only").click();
+  await expect(page.getByTestId("routine-card")).toHaveCount(4);
 });

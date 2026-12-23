@@ -12,6 +12,8 @@ export interface ProgramTemplate {
   level: "Beginner" | "Intermediate" | "Advanced";
   daysPerWeek: number;
   description: string;
+  /** Exercise whose public-domain photo (free-exercise-db) is the cover. */
+  cover: string;
   routines: { name: string; notes?: string; exercises: T[] }[];
   /** Suggested weekday -> routine index */
   schedule: Partial<Record<Weekday, number>>;
@@ -20,6 +22,7 @@ export interface ProgramTemplate {
 export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
   {
     id: "ppl",
+    cover: "Barbell_Bench_Press_-_Medium_Grip",
     name: "Push / Pull / Legs",
     level: "Intermediate",
     daysPerWeek: 6,
@@ -65,6 +68,7 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
   },
   {
     id: "upper-lower",
+    cover: "Barbell_Squat",
     name: "Upper / Lower",
     level: "Intermediate",
     daysPerWeek: 4,
@@ -120,6 +124,7 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
   },
   {
     id: "full-body",
+    cover: "Barbell_Deadlift",
     name: "Full Body 3x",
     level: "Beginner",
     daysPerWeek: 3,
@@ -160,6 +165,7 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
   },
   {
     id: "strength-5x5",
+    cover: "Standing_Military_Press",
     name: "Strength Basics (A/B)",
     level: "Beginner",
     daysPerWeek: 3,
@@ -184,6 +190,150 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
     ],
     schedule: { 1: 0, 3: 1, 5: 0 },
   },
+  {
+    id: "bro-split",
+    cover: "Pullups",
+    name: "Body-Part Split",
+    level: "Intermediate",
+    daysPerWeek: 5,
+    description: "One muscle group a day, lots of volume for each. Good if you like long, focused sessions and can train five days a week.",
+    routines: [
+      { name: "Chest", exercises: [
+        ["Barbell_Bench_Press_-_Medium_Grip", 4, 6, 10, 150, 2],
+        ["Incline_Dumbbell_Press", 3, 8, 12, 120],
+        ["Dips_-_Chest_Version", 3, 8, 12, 90],
+        ["Cable_Crossover", 3, 12, 15, 60],
+        ["Dumbbell_Flyes", 2, 12, 15, 60],
+      ] },
+      { name: "Back", exercises: [
+        ["Barbell_Deadlift", 3, 5, 8, 180, 2],
+        ["Pullups", 3, 6, 10, 120],
+        ["Bent_Over_Barbell_Row", 3, 8, 10, 120],
+        ["Seated_Cable_Rows", 3, 10, 12, 90],
+        ["Wide-Grip_Lat_Pulldown", 3, 10, 12, 90],
+      ] },
+      { name: "Shoulders", exercises: [
+        ["Seated_Dumbbell_Press", 4, 6, 10, 120, 1],
+        ["Side_Lateral_Raise", 4, 12, 15, 60],
+        ["Reverse_Flyes", 3, 12, 15, 60],
+        ["Face_Pull", 3, 12, 15, 60],
+        ["Dumbbell_Shrug", 3, 10, 15, 60],
+      ] },
+      { name: "Legs", exercises: [
+        ["Barbell_Squat", 4, 6, 10, 180, 2],
+        ["Romanian_Deadlift", 3, 8, 10, 150],
+        ["Leg_Press", 3, 10, 15, 120],
+        ["Lying_Leg_Curls", 3, 10, 15, 60],
+        ["Leg_Extensions", 3, 12, 15, 60],
+        ["Standing_Calf_Raises", 4, 10, 15, 60],
+      ] },
+      { name: "Arms", exercises: [
+        ["Close-Grip_Barbell_Bench_Press", 3, 6, 10, 120],
+        ["Barbell_Curl", 3, 8, 12, 90],
+        ["Lying_Triceps_Press", 3, 10, 12, 60],
+        ["Hammer_Curls", 3, 10, 12, 60],
+        ["Triceps_Pushdown", 3, 12, 15, 60],
+        ["Incline_Dumbbell_Curl", 2, 12, 15, 60],
+      ] },
+    ],
+    schedule: { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4 },
+  },
+  {
+    id: "glutes-legs",
+    cover: "Barbell_Hip_Thrust",
+    name: "Glutes & Legs Focus",
+    level: "Beginner",
+    daysPerWeek: 4,
+    description: "Two lower-body days built around hip thrusts, squats and hinges, plus two lighter upper-body days to keep things balanced.",
+    routines: [
+      { name: "Lower A (Glutes)", notes: "Pause for a second at the top of each hip thrust.", exercises: [
+        ["Barbell_Hip_Thrust", 4, 8, 12, 120, 2],
+        ["Romanian_Deadlift", 3, 8, 10, 120],
+        ["Split_Squat_with_Dumbbells", 3, 10, 12, 90],
+        ["One-Legged_Cable_Kickback", 3, 12, 15, 60],
+        ["Thigh_Abductor", 3, 15, 20, 60],
+      ] },
+      { name: "Upper A", exercises: [
+        ["Dumbbell_Bench_Press", 3, 8, 12, 90],
+        ["Wide-Grip_Lat_Pulldown", 3, 10, 12, 90],
+        ["Dumbbell_Shoulder_Press", 3, 8, 12, 90],
+        ["Seated_Cable_Rows", 3, 10, 12, 90],
+        ["Plank", 3, 0, null, 60],
+      ] },
+      { name: "Lower B (Legs)", exercises: [
+        ["Barbell_Squat", 4, 6, 10, 150, 2],
+        ["Barbell_Glute_Bridge", 3, 10, 12, 90],
+        ["Dumbbell_Lunges", 3, 10, 12, 90],
+        ["Lying_Leg_Curls", 3, 10, 15, 60],
+        ["Standing_Calf_Raises", 3, 12, 15, 60],
+      ] },
+      { name: "Upper B", exercises: [
+        ["One-Arm_Dumbbell_Row", 3, 10, 12, 90],
+        ["Incline_Dumbbell_Press", 3, 8, 12, 90],
+        ["Side_Lateral_Raise", 3, 12, 15, 60],
+        ["Face_Pull", 3, 12, 15, 60],
+        ["Hanging_Leg_Raise", 3, 10, 15, 60],
+      ] },
+    ],
+    schedule: { 1: 0, 2: 1, 4: 2, 5: 3 },
+  },
+  {
+    id: "dumbbell-only",
+    cover: "Hammer_Curls",
+    name: "Dumbbells Only",
+    level: "Beginner",
+    daysPerWeek: 3,
+    description: "Full-body training with nothing but a pair of dumbbells and a bench. Works at home or in a busy gym.",
+    routines: [
+      { name: "Dumbbell A", exercises: [
+        ["Goblet_Squat", 3, 10, 12, 90],
+        ["Dumbbell_Bench_Press", 3, 8, 12, 90],
+        ["One-Arm_Dumbbell_Row", 3, 10, 12, 90],
+        ["Dumbbell_Shoulder_Press", 3, 8, 12, 90],
+        ["Hammer_Curls", 2, 10, 15, 60],
+      ] },
+      { name: "Dumbbell B", exercises: [
+        ["Stiff-Legged_Dumbbell_Deadlift", 3, 8, 12, 90],
+        ["Incline_Dumbbell_Press", 3, 8, 12, 90],
+        ["Bent_Over_Two-Dumbbell_Row", 3, 10, 12, 90],
+        ["Dumbbell_Lunges", 3, 10, 12, 90],
+        ["Standing_Dumbbell_Triceps_Extension", 2, 10, 15, 60],
+      ] },
+      { name: "Dumbbell C", exercises: [
+        ["Split_Squat_with_Dumbbells", 3, 10, 12, 90],
+        ["Dumbbell_Flyes", 3, 10, 15, 60],
+        ["Reverse_Flyes", 3, 12, 15, 60],
+        ["Side_Lateral_Raise", 3, 12, 15, 60],
+        ["Dumbbell_Step_Ups", 2, 10, 12, 60],
+      ] },
+    ],
+    schedule: { 1: 0, 3: 1, 5: 2 },
+  },
+  {
+    id: "starter-2day",
+    cover: "Leg_Press",
+    name: "First Month: 2-Day Starter",
+    level: "Beginner",
+    daysPerWeek: 2,
+    description: "Mostly machines, so the movements are easy to learn. Two sessions a week, about 45 minutes each. A gentle place to start.",
+    routines: [
+      { name: "Starter A", notes: "Pick a weight you could lift 2–3 more times than the target.", exercises: [
+        ["Leg_Press", 3, 10, 12, 90],
+        ["Machine_Bench_Press", 3, 10, 12, 90],
+        ["Wide-Grip_Lat_Pulldown", 3, 10, 12, 90],
+        ["Lying_Leg_Curls", 2, 10, 15, 60],
+        ["Plank", 2, 0, null, 60],
+      ] },
+      { name: "Starter B", exercises: [
+        ["Goblet_Squat", 3, 10, 12, 90],
+        ["Machine_Shoulder_Military_Press", 3, 10, 12, 90],
+        ["Seated_Cable_Rows", 3, 10, 12, 90],
+        ["Leg_Extensions", 2, 12, 15, 60],
+        ["Crunches", 2, 12, 20, 60],
+      ] },
+    ],
+    schedule: { 2: 0, 5: 1 },
+  },
 ];
 
 export function templateToRoutineExercises(exercises: T[]): RoutineExercise[] {
@@ -203,6 +353,14 @@ export function templateToRoutineExercises(exercises: T[]): RoutineExercise[] {
       })),
     ],
   }));
+}
+
+/** Adds one routine from a program to the user's routines (not in a folder). */
+export async function addTemplateRoutine(t: ProgramTemplate, index: number) {
+  const r = t.routines[index];
+  const now = Date.now();
+  const order = await db.routines.filter((x) => !x.folderId).count();
+  return saveRoutine({ id: uid("r_"), name: r.name, notes: r.notes, folderId: null, order, exercises: templateToRoutineExercises(r.exercises), createdAt: now, updatedAt: now });
 }
 
 /** Installs a program as a new folder of routines. Optionally applies the suggested weekly schedule. */

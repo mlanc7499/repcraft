@@ -119,7 +119,7 @@ export default function ProfilePage() {
         <Card className="divide-y divide-border overflow-hidden">
           <ListRow href="/progress?tab=calendar" icon={<CalendarDays className="h-5 w-5" />} title="Workout calendar" right={<ChevronRight className="h-4 w-4 text-muted" />} />
           <ListRow href="/exercises" icon={<BookOpen className="h-5 w-5" />} title="Exercise library" right={<ChevronRight className="h-4 w-4 text-muted" />} />
-          <ListRow href="/programs" icon={<LayoutTemplate className="h-5 w-5" />} title="Programs & schedule" right={<ChevronRight className="h-4 w-4 text-muted" />} />
+          <ListRow href="/programs" icon={<LayoutTemplate className="h-5 w-5" />} title="Routine library & schedule" right={<ChevronRight className="h-4 w-4 text-muted" />} />
           <ListRow href="/social" icon={<Users className="h-5 w-5" />} title="Friends & feed" subtitle="Optional – requires your own free cloud setup" right={<ChevronRight className="h-4 w-4 text-muted" />} />
           <ListRow href="/settings" icon={<Settings className="h-5 w-5" />} title="Settings, backup & import" right={<ChevronRight className="h-4 w-4 text-muted" />} />
         </Card>

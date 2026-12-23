@@ -3,14 +3,15 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import { CalendarDays, Check, Download, FolderPlus } from "lucide-react";
+import { CalendarDays, Check, Download, Dumbbell, FolderPlus, Plus } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, SectionTitle } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
 import { Select, Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { PROGRAM_TEMPLATES, installProgram, type ProgramTemplate } from "@/data/templates";
+import { PROGRAM_TEMPLATES, addTemplateRoutine, installProgram, type ProgramTemplate } from "@/data/templates";
+import { EXERCISE_IMAGE_BASE } from "@/lib/repo";
 import { db } from "@/lib/db";
 import { getSchedule, saveFolder, setSchedule } from "@/lib/repo";
 import { useExercises } from "@/lib/hooks";
@@ -35,6 +36,10 @@ export default function ProgramsPage() {
     setOpen(null);
     router.push("/workout");
   };
+  const addOne = async (t: ProgramTemplate, i: number) => {
+    await addTemplateRoutine(t, i);
+    toast.success(`${t.routines[i].name} added to My Routines`);
+  };
   const updateDay = async (d: Weekday, routineId: string) => {
     const s: WeeklySchedule = { ...(schedule ?? {}) };
     s[d] = routineId || null;
@@ -53,9 +58,20 @@ export default function ProgramsPage() {
 
   return (
     <>
-      <PageHeader title="Programs" back />
+      <PageHeader title="Library" back />
       <PageBody>
-        <SectionTitle className="mt-2">Weekly schedule</SectionTitle>
+        <SectionTitle className="mt-2">Routine library</SectionTitle>
+        <p className="-mt-1 mb-3 px-1 text-[13px] text-muted">Free programs anyone can use. Add a whole program, or just the routines you want. Your copy is yours to edit.</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {PROGRAM_TEMPLATES.map((t) => (
+            <button key={t.id} onClick={() => setOpen(t)} data-testid={`program-${t.id}`} className="overflow-hidden rounded-2xl bg-surface text-left active:opacity-90">
+              <ProgramCover t={t} />
+              <p className="line-clamp-2 px-4 py-3 text-[13px] text-muted">{t.description}</p>
+            </button>
+          ))}
+        </div>
+
+        <SectionTitle>Weekly schedule</SectionTitle>
         <Card className="divide-y divide-border">
           {order.map((d) => (
             <div key={d} className="flex items-center gap-3 px-4 py-2">
@@ -68,22 +84,6 @@ export default function ProgramsPage() {
           ))}
         </Card>
         <p className="mt-2 px-1 text-[12px] text-muted"><CalendarDays className="mr-1 inline h-3 w-3" />Today&apos;s scheduled routine appears on Home and the Workout tab.</p>
-
-        <SectionTitle>Program templates</SectionTitle>
-        <div className="space-y-3">
-          {PROGRAM_TEMPLATES.map((t) => (
-            <Card key={t.id} className="p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-[17px] font-semibold">{t.name}</div>
-                  <div className="text-[13px] text-muted">{t.level} · {t.daysPerWeek} days/week · {t.routines.length} routines</div>
-                </div>
-              </div>
-              <p className="mt-2 text-[14px] text-muted">{t.description}</p>
-              <Button variant="soft" className="mt-3 w-full" onClick={() => setOpen(t)} data-testid={`program-${t.id}`}>View program</Button>
-            </Card>
-          ))}
-        </div>
 
         <SectionTitle>Build your own</SectionTitle>
         <Card className="space-y-2 p-4">
@@ -98,10 +98,14 @@ export default function ProgramsPage() {
       <Sheet open={!!open} onOpenChange={(o) => !o && setOpen(null)} title={open?.name} full>
         {open && (
           <div className="space-y-3 px-4 pb-10">
+            <div className="overflow-hidden rounded-2xl"><ProgramCover t={open} /></div>
             <p className="text-[14px] text-muted">{open.description}</p>
-            {open.routines.map((r) => (
+            {open.routines.map((r, i) => (
               <Card key={r.name} className="bg-surface-2 p-4">
-                <div className="font-semibold">{r.name}</div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-semibold">{r.name}</div>
+                  <Button size="sm" variant="soft" onClick={() => addOne(open, i)} data-testid={`add-routine-${i}`}><Plus className="h-4 w-4" /> Add</Button>
+                </div>
                 {r.notes && <div className="text-[13px] text-muted">{r.notes}</div>}
                 <ul className="mt-2 space-y-1 text-[14px]">
                   {r.exercises.map(([id, sets, reps, max]) => (
@@ -125,11 +129,30 @@ export default function ProgramsPage() {
               <span className="text-[15px]">Apply to my weekly schedule</span>
               <Switch checked={applySchedule} onCheckedChange={setApplySchedule} />
             </label>
-            <Button className="h-12 w-full" onClick={install} data-testid="install-program"><Download className="h-4 w-4" /> Add to My Routines</Button>
-            <p className="text-center text-[12px] text-muted"><Check className="mr-1 inline h-3 w-3" />Creates a folder you can edit freely.</p>
+            <Button className="h-12 w-full" onClick={install} data-testid="install-program"><Download className="h-4 w-4" /> Add whole program</Button>
+            <p className="text-center text-[12px] text-muted"><Check className="mr-1 inline h-3 w-3" />Adds a folder with all {open.routines.length} routines. Edit them freely.</p>
           </div>
         )}
       </Sheet>
     </>
+  );
+}
+
+/** Cover photo (public-domain, from the exercise library) with the program's name over it. */
+function ProgramCover({ t }: { t: ProgramTemplate }) {
+  const [failed, setFailed] = React.useState(false);
+  return (
+    <div className="relative h-40 w-full bg-gradient-to-br from-accent/40 to-surface-3">
+      {!failed && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`${EXERCISE_IMAGE_BASE}${t.cover}/0.jpg`} alt="" crossOrigin="anonymous" loading="lazy" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
+      )}
+      {failed && <Dumbbell className="absolute right-4 top-4 h-10 w-10 text-foreground/30" />}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+        <div className="text-[20px] font-bold leading-tight drop-shadow">{t.name}</div>
+        <div className="mt-0.5 text-[13px] text-white/85">{t.level} · {t.daysPerWeek} days/week · {t.routines.length} routines</div>
+      </div>
+    </div>
   );
 }

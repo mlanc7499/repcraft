@@ -55,7 +55,15 @@ export default function WorkoutTab() {
   const routines = useLiveQuery(() => db.routines.orderBy("order").toArray(), []);
   const folders = useLiveQuery(() => db.folders.orderBy("order").toArray(), []);
   const schedule = useLiveQuery(() => getSchedule(), []);
-  const [collapsed, setCollapsed] = React.useState<Record<string, boolean>>({});
+  // Folders start closed. Ones you open stay open until the app is closed.
+  const [opened, setOpened] = React.useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(sessionStorage.getItem("repcraft-open-folders") || "{}"); } catch { return {}; }
+  });
+  const toggleFolder = (key: string) => setOpened((o) => {
+    const next = { ...o, [key]: !o[key] };
+    sessionStorage.setItem("repcraft-open-folders", JSON.stringify(next));
+    return next;
+  });
   const [routineMenu, setRoutineMenu] = React.useState<Routine | null>(null);
   const [folderMenu, setFolderMenu] = React.useState<Folder | null>(null);
   const [moveFor, setMoveFor] = React.useState<Routine | null>(null);
@@ -112,7 +120,7 @@ export default function WorkoutTab() {
         <SectionTitle>Routines</SectionTitle>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={() => newRoutine()} data-testid="new-routine"><ClipboardList className="h-4 w-4" /> New Routine</Button>
-          <Button variant="secondary" asChild><Link href="/programs"><LayoutTemplate className="h-4 w-4" /> Programs</Link></Button>
+          <Button variant="secondary" asChild><Link href="/programs"><LayoutTemplate className="h-4 w-4" /> Library</Link></Button>
           <Button variant="secondary" onClick={() => setFolderName({ open: true, name: "" })}><FolderPlus className="h-4 w-4" /> New Folder</Button>
           <Button variant="secondary" asChild><Link href="/exercises"><BookOpen className="h-4 w-4" /> Exercises</Link></Button>
         </div>
@@ -122,7 +130,7 @@ export default function WorkoutTab() {
             Create your own or install a ready-made program like Push/Pull/Legs.
             <div className="mt-4 flex justify-center gap-2">
               <Button size="sm" onClick={() => newRoutine()}>Create Routine</Button>
-              <Button size="sm" variant="soft" asChild><Link href="/programs">Browse Programs</Link></Button>
+              <Button size="sm" variant="soft" asChild><Link href="/programs">Browse the Library</Link></Button>
             </div>
           </Empty>
         )}
@@ -130,12 +138,13 @@ export default function WorkoutTab() {
         {groups.map(({ folder, items }) => {
           if (!folder && items.length === 0) return null;
           const key = folder?.id ?? "_none";
-          const isCollapsed = collapsed[key];
+          // Routines outside any folder are always shown; folders start closed.
+          const isCollapsed = folder ? !opened[key] : false;
           return (
             <div key={key} className="mt-5">
               <div className="mb-2 flex items-center gap-1">
-                <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => setCollapsed((c) => ({ ...c, [key]: !c[key] }))}>
-                  {isCollapsed ? <ChevronRight className="h-4 w-4 text-muted" /> : <ChevronDown className="h-4 w-4 text-muted" />}
+                <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => folder && toggleFolder(key)} aria-expanded={!isCollapsed} data-testid={folder ? `folder-${folder.name}` : undefined}>
+                  {folder && (isCollapsed ? <ChevronRight className="h-4 w-4 text-muted" /> : <ChevronDown className="h-4 w-4 text-muted" />)}
                   <span className="truncate text-[15px] font-semibold">{folder ? folder.name : "My Routines"}</span>
                   <span className="ml-1 text-[13px] text-muted">({items.length})</span>
                 </button>
