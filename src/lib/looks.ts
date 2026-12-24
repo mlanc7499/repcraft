@@ -3,7 +3,7 @@
  * font and a corner radius. "Original" keeps the first design and follows the light/dark setting.
  * All colour pairs were checked for readable contrast (text 4.5:1 or better).
  */
-export type FontKey = "system" | "inter" | "space" | "oswald" | "fraunces" | "nunito" | "mono" | "playfair" | "dmsans" | "poppins" | "montserrat" | "cormorant" | "jost";
+export type FontKey = "system" | "inter" | "space" | "oswald" | "fraunces" | "nunito" | "mono" | "playfair" | "dmsans" | "poppins" | "montserrat" | "cormorant" | "jost" | "archivo";
 
 export type Palette = Record<"background" | "surface" | "surface-2" | "surface-3" | "border" | "foreground" | "muted" | "accent" | "accent-soft" | "accent-foreground" | "success" | "success-soft" | "warning" | "danger" | "drop" | "nav", string>;
 
@@ -19,6 +19,12 @@ export interface Look {
   upper: boolean;
   outline: boolean;
   colors: Palette;
+  /** Font for numbers (weights, reps, times). Defaults to the body font. */
+  numeric?: FontKey;
+  /** Heading width, for fonts with a width axis (100 = normal). */
+  headingWidth?: number;
+  /** Cinematic grade on exercise photos and covers: darker, cooler shadows, less colour, film grain. */
+  photoGrade?: boolean;
   /** Light variant, for a look that follows the light/dark setting. */
   colorsLight?: Palette;
 }
@@ -32,6 +38,7 @@ export const FONTS: { key: FontKey; name: string; css: string }[] = [
   { key: "montserrat", name: "Montserrat", css: "var(--f-montserrat), system-ui, sans-serif" },
   { key: "nunito", name: "Nunito", css: "var(--f-nunito), system-ui, sans-serif" },
   { key: "jost", name: "Jost", css: "var(--f-jost), system-ui, sans-serif" },
+  { key: "archivo", name: "Archivo Expanded", css: "var(--f-archivo), system-ui, sans-serif" },
   { key: "oswald", name: "Oswald", css: "var(--f-oswald), Impact, sans-serif" },
   { key: "mono", name: "JetBrains Mono", css: "var(--f-mono), ui-monospace, monospace" },
   { key: "fraunces", name: "Fraunces", css: "var(--f-fraunces), Georgia, serif" },
@@ -54,6 +61,7 @@ export const LOOKS: Look[] = [
   {id: "sunset", name: "Sunset", tag: "For the cardio queen who never skips her incline walk", dark: false, font: "poppins", heading: "poppins", radius: 20, upper: false, outline: false, colors: {"background": "#fff3ec", "surface": "#ffffff", "surface-2": "#ffe8dc", "surface-3": "#fbd9c8", "border": "#f6dccd", "foreground": "#33201a", "muted": "#7d6156", "accent": "#c73e24", "accent-soft": "#c73e241c", "accent-foreground": "#ffffff", "success": "#21805a", "success-soft": "#21805a1c", "warning": "#b8720c", "danger": "#c42f45", "drop": "#8a4cc9", "nav": "#ffffffeb"}},
   {id: "baddie", name: "Baddie", tag: "For the girl who lifts heavy and looks good doing it", dark: true, font: "montserrat", heading: "montserrat", radius: 14, upper: true, outline: false, colors: {"background": "#08060a", "surface": "#151117", "surface-2": "#201a23", "surface-3": "#2b232f", "border": "#2a222d", "foreground": "#fbf2f7", "muted": "#a8949f", "accent": "#ff3fa4", "accent-soft": "#ff3fa426", "accent-foreground": "#1a0410", "success": "#3dd68c", "success-soft": "#3dd68c22", "warning": "#ffc24d", "danger": "#ff5b6e", "drop": "#b98cff", "nav": "#0d0a0feb"}},
   {id: "latte", name: "Latte", tag: "For the that-girl 7am workout", dark: false, font: "jost", heading: "cormorant", radius: 18, upper: false, outline: false, colors: {"background": "#f4efe9", "surface": "#fffcf8", "surface-2": "#ede5db", "surface-3": "#e2d7ca", "border": "#e3d9cc", "foreground": "#2a231d", "muted": "#73685d", "accent": "#7d5d45", "accent-soft": "#7d5d451c", "accent-foreground": "#ffffff", "success": "#3d7a56", "success-soft": "#3d7a561c", "warning": "#a86f16", "danger": "#b23f37", "drop": "#7056a8", "nav": "#fffcf8f0"}},
+  {id: "onyx", name: "Onyx", tag: "For the lifter who trains in the dark and lets the work speak", dark: true, font: "inter", heading: "archivo", numeric: "mono", headingWidth: 125, photoGrade: true, radius: 6, upper: true, outline: true, colors: {"background": "#06080b", "surface": "#0e1216", "surface-2": "#151a20", "surface-3": "#1e252d", "border": "#1d242c", "foreground": "#ece5d8", "muted": "#8e959d", "accent": "#e6dac3", "accent-soft": "#e6dac31c", "accent-foreground": "#0b0d10", "success": "#7cc69a", "success-soft": "#7cc69a1f", "warning": "#d9a560", "danger": "#e5735f", "drop": "#a99ad8", "nav": "#06080bf0"}},
 ];
 
 export const ACCENTS = ["#4d7cff", "#2dd4bf", "#30c46c", "#c4f82a", "#ffb000", "#ff6a2b", "#ff3fa4", "#c026a3", "#7a52b8", "#e5484d", "#7d5d45", "#111111"];

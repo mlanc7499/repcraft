@@ -61,8 +61,11 @@ export function computeAppearance(s: AppearanceSettings, systemDark: boolean) {
   vars["--radius-3xl"] = `${Math.round(r * 1.5)}px`;
   const upper = s.upperHeadings ?? look.upper;
   vars["--heading-case"] = upper ? "uppercase" : "none";
-  vars["--heading-spacing"] = upper ? "0.02em" : "normal";
-  return { vars, dark, outline: s.outlineCards ?? look.outline, themeColor: palette.background };
+  vars["--heading-spacing"] = upper ? (look.headingWidth && look.headingWidth > 100 ? "-0.01em" : "0.02em") : "normal";
+  vars["--heading-width"] = s.headingFont && s.headingFont !== look.heading ? "100%" : `${look.headingWidth ?? 100}%`;
+  const numeric = look.numeric && !s.font ? FONTS.find((f) => f.key === look.numeric) : null;
+  vars["--font-numeric"] = numeric ? numeric.css : "inherit";
+  return { vars, dark, outline: s.outlineCards ?? look.outline, grade: !!look.photoGrade, themeColor: palette.background };
 }
 
 export type ComputedAppearance = ReturnType<typeof computeAppearance>;
@@ -73,9 +76,10 @@ export function applyAppearance(a: ComputedAppearance) {
   el.classList.toggle("dark", a.dark);
   el.style.colorScheme = a.dark ? "dark" : "light";
   if (a.outline) el.setAttribute("data-outline", ""); else el.removeAttribute("data-outline");
+  if (a.grade) el.setAttribute("data-grade", ""); else el.removeAttribute("data-grade");
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", a.themeColor);
   try { localStorage.setItem(APPEARANCE_CACHE_KEY, JSON.stringify(a)); } catch { /* storage full or blocked */ }
 }
 
 /** Inline, dependency-free version of applyAppearance for the pre-paint script. */
-export const PREPAINT_SCRIPT = `try{var a=JSON.parse(localStorage.getItem('${APPEARANCE_CACHE_KEY}')||'null');var e=document.documentElement;if(a){for(var k in a.vars)e.style.setProperty(k,a.vars[k]);e.classList.toggle('dark',!!a.dark);e.style.colorScheme=a.dark?'dark':'light';if(a.outline)e.setAttribute('data-outline','');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',a.themeColor)}else{var s=JSON.parse(localStorage.getItem('repcraft-settings')||'{}').state||{};var t=s.theme||'dark';e.classList.toggle('dark',t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))}}catch(x){document.documentElement.classList.add('dark')}`;
+export const PREPAINT_SCRIPT = `try{var a=JSON.parse(localStorage.getItem('${APPEARANCE_CACHE_KEY}')||'null');var e=document.documentElement;if(a){for(var k in a.vars)e.style.setProperty(k,a.vars[k]);e.classList.toggle('dark',!!a.dark);e.style.colorScheme=a.dark?'dark':'light';if(a.outline)e.setAttribute('data-outline','');if(a.grade)e.setAttribute('data-grade','');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',a.themeColor)}else{var s=JSON.parse(localStorage.getItem('repcraft-settings')||'{}').state||{};var t=s.theme||'dark';e.classList.toggle('dark',t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))}}catch(x){document.documentElement.classList.add('dark')}`;

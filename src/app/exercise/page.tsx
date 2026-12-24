@@ -125,7 +125,7 @@ function Detail() {
               <div className="grid grid-cols-2 gap-2">
                 {ex.images.slice(0, 2).map((img, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={img} crossOrigin="anonymous" src={EXERCISE_IMAGE_BASE + img} alt={`${ex.name} position ${i + 1}`} loading="lazy" className="aspect-square w-full rounded-2xl bg-white object-cover" onError={(e) => (e.currentTarget.style.display = "none")} />
+                  <img key={img} crossOrigin="anonymous" src={EXERCISE_IMAGE_BASE + img} alt={`${ex.name} position ${i + 1}`} loading="lazy" className="photo aspect-square w-full rounded-2xl bg-white object-cover" onError={(e) => (e.currentTarget.style.display = "none")} />
                 ))}
               </div>
             )}

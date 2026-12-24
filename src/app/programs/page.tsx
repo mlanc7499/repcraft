@@ -151,16 +151,17 @@ export default function ProgramsPage() {
 function ProgramCover({ t }: { t: ProgramTemplate }) {
   const [failed, setFailed] = React.useState(false);
   return (
-    <div className="relative h-40 w-full bg-gradient-to-br from-accent/40 to-surface-3">
+    <div className="relative h-40 w-full overflow-hidden bg-gradient-to-br from-accent/40 to-surface-3">
       {!failed && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={`${EXERCISE_IMAGE_BASE}${t.cover}/0.jpg`} alt="" crossOrigin="anonymous" loading="lazy" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
+        <img src={`${EXERCISE_IMAGE_BASE}${t.cover}/0.jpg`} alt="" crossOrigin="anonymous" loading="lazy" onError={() => setFailed(true)} className="photo absolute inset-0 h-full w-full object-cover" />
       )}
+      <div className="photo-grade" aria-hidden />
       {failed && <Dumbbell className="absolute right-4 top-4 h-10 w-10 text-foreground/30" />}
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-        <div className="text-[20px] font-bold leading-tight drop-shadow">{t.name}</div>
-        <div className="mt-0.5 text-[13px] text-white/85">{t.level} · {t.daysPerWeek} days/week · {t.routines.length} routines</div>
+        <div className="font-heading text-[20px] font-bold leading-tight drop-shadow">{t.name}</div>
+        <div className="tabular mt-1 text-[11px] uppercase tracking-[0.14em] text-white/80">{t.level} · {t.daysPerWeek} days/week · {t.routines.length} routines</div>
       </div>
     </div>
   );

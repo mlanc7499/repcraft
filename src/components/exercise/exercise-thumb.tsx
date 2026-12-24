@@ -19,7 +19,7 @@ export function ExerciseThumb({ ex, size = 44, className, index = 0 }: { ex?: Pi
     >
       {src && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={EXERCISE_IMAGE_BASE + src} alt="" crossOrigin="anonymous" loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-full w-full bg-white object-cover" />
+        <img src={EXERCISE_IMAGE_BASE + src} alt="" crossOrigin="anonymous" loading="lazy" decoding="async" onError={() => setFailed(true)} className="photo h-full w-full bg-white object-cover" />
       ) : (
         <div className="grid h-full w-full place-items-center text-[13px] font-bold text-muted" style={{ fontSize: size * 0.32 }}>{initials}</div>
       )}
