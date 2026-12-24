@@ -19,7 +19,7 @@ import { missingRequired } from "./set-row";
 import { useExercises, useNow } from "@/lib/hooks";
 import { useSettings } from "@/store/settings";
 import { useRestTimer } from "@/store/timer";
-import { draftStats, type WorkoutState } from "@/store/workout";
+import { draftProgress, draftStats, type WorkoutState } from "@/store/workout";
 import { saveWorkout, updateRoutineFromWorkout } from "@/lib/repo";
 import { db } from "@/lib/db";
 import { formatClock, formatDuration, formatVolume } from "@/lib/units";
@@ -64,6 +64,7 @@ export function WorkoutLogger({ store, mode }: { store: StoreApi<WorkoutState>; 
   if (!draft) return null;
   const s = store.getState();
   const stats = draftStats(draft);
+  const progress = draftProgress(draft);
   const elapsed = mode === "active" ? (now - draft.startedAt) / 1000 : ((draft.endedAt ?? draft.startedAt) - draft.startedAt) / 1000;
 
   // Superset colouring and "last of group" flags
@@ -168,6 +169,14 @@ export function WorkoutLogger({ store, mode }: { store: StoreApi<WorkoutState>; 
           <div><div className="text-[12px] text-muted">Volume</div><div className="text-[15px] font-semibold tabular" data-testid="workout-volume">{formatVolume(stats.volume, weightUnit)}</div></div>
           <div><div className="text-[12px] text-muted">Sets</div><div className="text-[15px] font-semibold tabular" data-testid="workout-sets">{stats.sets}</div></div>
         </div>
+        {mode === "active" && progress.total > 0 && (
+          <div className="mx-auto flex max-w-lg items-center gap-2.5 px-4 pb-2.5" data-testid="workout-progress">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label="Sets done" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
+              <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+            </div>
+            <div className="tabular shrink-0 text-[12px] text-muted" data-testid="progress-text">{progress.done === progress.total ? "All sets done" : `${progress.done} of ${progress.total} sets`}</div>
+          </div>
+        )}
       </header>
 
       <main className="mx-auto max-w-lg space-y-3 px-3 pt-3">

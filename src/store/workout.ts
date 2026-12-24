@@ -266,6 +266,13 @@ export function draftStats(d: Draft) {
   return { sets, volume };
 }
 
+/** Sets ticked off out of all sets planned, warm-ups included. */
+export function draftProgress(d: Draft) {
+  let done = 0, total = 0;
+  for (const e of d.exercises) for (const s of e.sets) { total++; if (s.completed) done++; }
+  return { done, total };
+}
+
 // Singleton stores (browser only)
 export const activeWorkoutStore = createWorkoutStore("repcraft-active-workout");
 export const editWorkoutStore = createWorkoutStore("repcraft-edit-workout");

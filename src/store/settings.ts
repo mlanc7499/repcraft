@@ -19,6 +19,9 @@ export interface Settings {
   /** Calorie estimates on finished workouts, and how hard they usually are. */
   showCalories: boolean;
   calorieEffort: Effort;
+  /** Coaching during a workout: a form cue per exercise, and what to aim for next time. */
+  showCues: boolean;
+  showSuggestions: boolean;
   vibration: boolean;
   keepAwake: boolean;
   autoBackup: boolean;
@@ -48,6 +51,8 @@ export const DEFAULT_SETTINGS: Settings = {
   healthShortcut: false,
   showCalories: true,
   calorieEffort: "moderate",
+  showCues: true,
+  showSuggestions: true,
   vibration: true,
   keepAwake: true,
   autoBackup: true,

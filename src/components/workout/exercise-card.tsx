@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useLiveQuery } from "dexie-react-hooks";
 import type { StoreApi } from "zustand";
 import {
-  ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, Flame, Link2, Link2Off, Plus, RefreshCw, StickyNote, Timer, Trash2, Zap, Skull, Circle,
+  ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, Lightbulb, TrendingUp, X, Flame, Link2, Link2Off, Plus, RefreshCw, StickyNote, Timer, Trash2, Zap, Skull, Circle,
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { detectSetPRs, exerciseBests, PR_LABEL, type PRKind } from "@/lib/analytics";
@@ -16,7 +16,9 @@ import { useRestTimer } from "@/store/timer";
 import type { DraftExercise, DraftSet, WorkoutState } from "@/store/workout";
 import type { Exercise, SetType, WorkoutSet } from "@/lib/types";
 import { REST_PRESETS, SET_TYPE_META } from "@/lib/constants";
-import { formatDuration } from "@/lib/units";
+import { formatDuration, formatWeight } from "@/lib/units";
+import { cueFor } from "@/lib/cues";
+import { suggestNext } from "@/lib/progression";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { ExerciseThumb } from "@/components/exercise/exercise-thumb";
@@ -49,7 +51,7 @@ export function useExerciseHistory(exerciseId: string, startedAt: number, draftI
 }
 
 export function ExerciseCard({ we, ex, ctx }: { we: DraftExercise; ex: Exercise | undefined; ctx: CardContext }) {
-  const { weightUnit: wu, distanceUnit: du, defaultRestSeconds } = useSettings();
+  const { weightUnit: wu, distanceUnit: du, defaultRestSeconds, showCues, showSuggestions } = useSettings();
   const s = ctx.store.getState();
   const type = ex?.type ?? "weight_reps";
   const fields = fieldsFor(type);
@@ -88,6 +90,24 @@ export function ExerciseCard({ we, ex, ctx }: { we: DraftExercise; ex: Exercise 
     }
     return m;
   }, [hist, we.sets, we.exerciseId, type]);
+
+  const cue = showCues && ctx.mode === "active" ? cueFor(ex) : null;
+  const firstWork = we.sets.find((x) => x.type !== "warmup");
+  const suggestion = React.useMemo(() => {
+    if (!showSuggestions || ctx.mode !== "active" || !ex || !hist) return null;
+    return suggestNext({ ex, previous: hist.previous, range: { min: firstWork?.target?.reps, max: firstWork?.target?.repsMax }, unit: wu });
+  }, [showSuggestions, ctx.mode, ex, hist, firstWork?.target?.reps, firstWork?.target?.repsMax, wu]);
+  const open = we.sets.filter((x) => x.type !== "warmup" && !x.completed && x.weight == null && x.reps == null);
+  const applySuggestion = () => {
+    if (!suggestion) return;
+    for (const x of open) s.updateSet(we.id, x.id, { weight: suggestion.weightKg, reps: suggestion.reps });
+    haptic(10);
+    toast.success(`Set to ${formatWeight(suggestion.weightKg, wu)} × ${suggestion.reps}`);
+  };
+  const hideCues = () => {
+    useSettings.getState().set({ showCues: false });
+    toast("Form cues hidden", { description: "Turn them back on in Settings.", action: { label: "Undo", onClick: () => useSettings.getState().set({ showCues: true }) } });
+  };
 
   let workingIdx = 0;
   const numbers = we.sets.map((st) => (st.type === "warmup" ? -1 : ++workingIdx));
@@ -166,6 +186,25 @@ export function ExerciseCard({ we, ex, ctx }: { we: DraftExercise; ex: Exercise 
           <Ellipsis className="h-5 w-5" />
         </button>
       </div>
+
+      {cue && (
+        <div className="mx-3 mt-2 flex items-start gap-2 rounded-lg bg-surface-2 py-1.5 pl-2.5 pr-1 text-[13px] leading-snug text-muted" data-testid="form-cue">
+          <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+          <span className="flex-1">{cue}</span>
+          <button aria-label="Hide form cues" onClick={hideCues} className="grid h-6 w-6 shrink-0 place-items-center rounded-full active:bg-surface-3" data-testid="hide-cues"><X className="h-3.5 w-3.5" /></button>
+        </div>
+      )}
+
+      {suggestion && (
+        <div className="mx-3 mt-2 flex items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-2.5 py-1.5" data-testid="next-target" data-kind={suggestion.kind}>
+          <TrendingUp className="h-4 w-4 shrink-0 text-accent" />
+          <div className="min-w-0 flex-1">
+            <div className="tabular text-[14px] font-semibold">{suggestion.kind === "increase" ? "Go up: " : "Aim for "}{formatWeight(suggestion.weightKg, wu)} × {suggestion.reps}</div>
+            <div className="text-[12px] leading-snug text-muted">{suggestion.reason}</div>
+          </div>
+          {open.length > 0 && <button onClick={applySuggestion} className="shrink-0 rounded-md bg-accent px-2.5 py-1 text-[13px] font-semibold text-accent-foreground" data-testid="use-target">Use</button>}
+        </div>
+      )}
 
       {(showNotes || we.notes) && (
         <textarea
