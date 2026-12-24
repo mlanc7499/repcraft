@@ -26,6 +26,7 @@ describe("Apple Health shortcut bridge", () => {
     expect(healthFix("The shortcut “Repcraft to Health” couldn’t be found.").title).toMatch(/can't find/);
     expect(healthFix("Shortcuts is not allowed to access Health data").title).toMatch(/isn't allowed/);
     expect(healthFix("Could not convert from Dictionary to Duration").title).toMatch(/wrong thing/);
+    expect(healthFix("Get Dictionary Value failed because Shortcuts couldn’t convert from Number to Dictionary.").title).toBe("The calories step is reading the minutes");
     expect(healthFix("Something odd").title).toMatch(/stopped/);
   });
 });

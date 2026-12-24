@@ -14,6 +14,7 @@ import { Input, Label } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/dialog";
 import { BarTrend, HBarList, TrendChart } from "@/components/charts";
 import { WorkoutCard } from "@/components/workout/workout-card";
+import { StatsOverview } from "@/components/stats-overview";
 import { ExerciseThumb } from "@/components/exercise/exercise-thumb";
 import { useExercises, useWorkouts } from "@/lib/hooks";
 import { useSettings } from "@/store/settings";
@@ -27,7 +28,7 @@ import { db } from "@/lib/db";
 import { cn, fmtDate, resizeImage } from "@/lib/utils";
 import type { MeasurementType, ProgressPhoto, Workout } from "@/lib/types";
 
-type Tab = "overview" | "exercises" | "body" | "photos" | "calendar";
+type Tab = "overview" | "exercises" | "body" | "calendar";
 
 function Overview({ workouts }: { workouts: Workout[] }) {
   const { lookup, map, loading: exLoading } = useExercises();
@@ -60,14 +61,9 @@ function Overview({ workouts }: { workouts: Workout[] }) {
 
   return (
     <>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Card className="p-3"><div className="text-[12px] text-muted">Total workouts</div><div className="text-[22px] font-bold tabular" data-testid="total-workouts">{all.workouts}</div></Card>
-        <Card className="p-3"><div className="text-[12px] text-muted">Total volume</div><div className="text-[22px] font-bold tabular">{formatVolume(all.volume, wu)}</div></Card>
-        <Card className="p-3"><div className="flex items-center gap-1 text-[12px] text-muted"><Flame className="h-3 w-3 text-warning" />Week streak</div><div className="text-[22px] font-bold tabular">{streak.current} <span className="text-[13px] font-medium text-muted">best {streak.longest}</span></div></Card>
-        <Card className="p-3"><div className="text-[12px] text-muted">Avg. duration</div><div className="text-[22px] font-bold tabular">{all.workouts ? formatDuration(all.durationSec / all.workouts) : "–"}</div></Card>
-      </div>
+      <StatsOverview workouts={workouts} />
 
-      <SectionTitle>Training totals</SectionTitle>
+      <SectionTitle>Trends</SectionTitle>
       <Card className="p-4">
         <Segmented value={period} onChange={setPeriod} options={[{ value: "week", label: "Last 12 weeks" }, { value: "month", label: "Last 12 months" }]} />
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
@@ -75,15 +71,6 @@ function Overview({ workouts }: { workouts: Workout[] }) {
         </div>
         <div className="mt-3"><BarTrend data={bars} fmt={fmt} testId="totals-chart" /></div>
       </Card>
-
-      <SectionTitle action={<div className="flex gap-1">{([30, 90, 0] as const).map((r) => <Chip key={r} className="h-7 px-2.5 text-[12px]" active={muscleRange === r} onClick={() => setMuscleRange(r)}>{r ? `${r}d` : "All"}</Chip>)}</div>}>Muscle distribution (sets)</SectionTitle>
-      <Card className="p-4">
-        {muscles.length ? <HBarList items={muscles.map((m) => ({ label: m.muscle, value: m.sets }))} fmt={(v) => String(Math.round(v * 10) / 10)} /> : <p className="text-center text-sm text-muted">No sets in this period.</p>}
-        <p className="mt-3 text-[11px] text-muted">Working sets; secondary muscles count as half a set.</p>
-      </Card>
-
-      <SectionTitle>Workout duration (minutes)</SectionTitle>
-      <Card className="p-4"><TrendChart data={durations} fmt={(v) => `${v} min`} height={170} /></Card>
 
       <SectionTitle>Most frequent exercises</SectionTitle>
       <Card className="p-4">
@@ -313,21 +300,22 @@ function CalendarTab({ workouts }: { workouts: Workout[] }) {
 function ProgressInner() {
   const params = useSearchParams();
   const router = useRouter();
-  const tab = (params.get("tab") as Tab) || "overview";
+  const raw = params.get("tab");
+  // Photos now sit under Body; old links still work.
+  const tab: Tab = raw === "photos" ? "body" : (raw as Tab) || "overview";
   const workouts = useWorkouts();
   return (
     <>
-      <PageHeader title="Progress" large />
+      <PageHeader title="Stats" large />
       <PageBody>
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-          {([["overview", "Overview"], ["exercises", "Exercises"], ["body", "Measures"], ["photos", "Photos"], ["calendar", "Calendar"]] as [Tab, string][]).map(([k, l]) => (
+          {([["overview", "Overview"], ["exercises", "Exercises"], ["body", "Body"], ["calendar", "Calendar"]] as [Tab, string][]).map(([k, l]) => (
             <Chip key={k} active={tab === k} onClick={() => router.replace(`/progress?tab=${k}`)}>{l}</Chip>
           ))}
         </div>
         {workouts && tab === "overview" && <Overview workouts={workouts} />}
         {workouts && tab === "exercises" && <ExercisesTab workouts={workouts} />}
-        {tab === "body" && <BodyTab />}
-        {tab === "photos" && <PhotosTab />}
+        {tab === "body" && <><BodyTab /><SectionTitle>Progress photos</SectionTitle><PhotosTab /></>}
         {workouts && tab === "calendar" && <CalendarTab workouts={workouts} />}
         {workouts?.length === 0 && (tab === "overview") && <p className="mt-6 text-center text-sm text-muted">Charts fill in as you log workouts. <Link className="text-accent" href="/workout">Start one</Link>.</p>}
       </PageBody>

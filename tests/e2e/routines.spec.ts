@@ -53,7 +53,8 @@ test("install a program template with weekly schedule", async ({ page }) => {
   await page.goto("/");
   await page.goto("/workout/");
   await expect(page.getByTestId("routine-card")).toHaveCount(3);
-  await page.goto("/programs/");
+  // The program filled in the weekly schedule, which lives on Profile.
+  await page.goto("/profile/");
   await expect(page.getByLabel("Monday routine")).toHaveValue(/r_/);
   await expect(page.getByLabel("Sunday routine")).toHaveValue("");
 });

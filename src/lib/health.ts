@@ -45,6 +45,8 @@ export function healthFix(message: string): { title: string; fix: string } {
     return { title: "Shortcuts can't find the shortcut", fix: `Its name must be exactly “${HEALTH_SHORTCUT_NAME}”: same capitals, no extra space at the end. Rename it in Shortcuts (press and hold it → Rename), or tap “Copy the shortcut name” below and paste it.` };
   if (/health|authori[sz]|permission|not allowed|access|denied/.test(m))
     return { title: "Shortcuts isn't allowed to write to Health", fix: "Open the iPhone Settings app → Health → Data Access & Devices → Shortcuts, and turn on Workouts and Active Energy. Then try again." };
+  if (/number to dictionary/.test(m))
+    return { title: "The calories step is reading the minutes", fix: "Open the shortcut. On “Get Value for calories in …”, tap the last blue word (it says “Dictionary Value”), tap Select Variable, then tap the “Get dictionary from Shortcut Input” step. It should now end in “Dictionary”, the same as the minutes step." };
   if (/dictionary|convert|coerce|json|number|duration|quantity|energy|type/.test(m))
     return { title: "A step is reading the wrong thing", fix: "Usually one of the Get Dictionary Value steps isn't reading from the Dictionary. Open the shortcut and check each one ends in the blue word “Dictionary”, then check Log Workout's Duration is the “minutes” value and the energy field is the “calories” value." };
   if (/future|date|time/.test(m))

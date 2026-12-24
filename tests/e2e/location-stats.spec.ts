@@ -37,9 +37,9 @@ test("workout location: search, save, map + Google Maps link; recent places; typ
   await expect(card.getByTestId("location-map")).toHaveAttribute("src", /openstreetmap\.org\/export\/embed\.html\?bbox=.*marker=31\.5547%2C-97\.1347/);
   await expect(card.getByTestId("open-google-maps")).toHaveAttribute("href", "https://www.google.com/maps/search/?api=1&query=31.5547%2C-97.1347");
 
-  // It shows on the Profile list, and is offered as a recent place next time.
-  await page.goto("/profile/");
-  await expect(page.getByTestId("profile-workout-list").getByTestId("card-location").first()).toHaveText("Train Waco");
+  // It shows in the history on Home, and is offered as a recent place next time.
+  await page.goto("/");
+  await expect(page.getByTestId("card-location").first()).toHaveText("Train Waco");
 
   await startEmpty(page);
   await addExercise(page, "bench press");
@@ -91,50 +91,42 @@ async function seed(page: Page) {
   });
 }
 
-test("statistics: 7-day strip, body map, comparison with the period before", async ({ page }) => {
+test("stats: one range drives totals, body map, radar and muscle list; old Statistics link redirects", async ({ page }) => {
   await seed(page);
-  await page.goto("/profile/");
-  await page.getByTestId("dashboard").getByText("Statistics").click();
-  await expect(page).toHaveURL(/statistics/);
-
-  const days = page.getByTestId("strip-day");
-  await expect(days).toHaveCount(7);
-  await expect(page.locator('[data-testid="strip-day"][data-trained="true"]')).toHaveCount(2);
-  // All 7 days: chest and quads are both lit.
-  await expect(page.getByTestId("body-front").locator('[data-muscle="Chest"]').first()).toHaveAttribute("data-sets", "4");
-  await expect(page.getByTestId("body-front").locator('[data-muscle="Quadriceps"]').first()).toHaveAttribute("data-sets", "3");
-  // Only today: quads go dark.
-  await days.last().click();
-  await expect(page.getByTestId("body-front").locator('[data-muscle="Quadriceps"]').first()).toHaveAttribute("data-sets", "0");
-  await expect(page.getByTestId("body-front").locator('[data-muscle="Chest"]').first()).toHaveAttribute("data-sets", "4");
+  await page.goto("/statistics/");
+  await expect(page).toHaveURL(/\/progress\/?$/);
+  await expect(page.getByRole("heading", { name: "Stats" })).toBeVisible();
 
   // 30 days: 2 workouts now vs 1 before; 7 sets vs 2.
   await expect(page.getByTestId("tile-workouts")).toContainText("2");
   await expect(page.getByTestId("tile-workouts")).toContainText("1 more");
   await expect(page.getByTestId("tile-sets")).toContainText("7");
   await expect(page.getByTestId("tile-sets")).toContainText("5 more");
+  await expect(page.getByTestId("body-front").locator('[data-muscle="Chest"]').first()).toHaveAttribute("data-sets", "4");
+  await expect(page.getByTestId("body-front").locator('[data-muscle="Quadriceps"]').first()).toHaveAttribute("data-sets", "3");
   await expect(page.getByTestId("radar")).toBeVisible();
   await expect(page.getByTestId("muscle-list")).toContainText("Chest");
+  await expect(page.getByTestId("totals-chart")).toBeVisible();
   // 7 days: the 40-day-old workout is not "the period before" any more.
   await page.getByRole("tab", { name: "7 days" }).click();
   await expect(page.getByTestId("tile-workouts")).toContainText("2 more");
+  // Four sections; photos live under Body.
+  for (const name of ["Overview", "Exercises", "Body", "Calendar"]) await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  await page.goto("/progress/?tab=photos");
+  await expect(page.getByTestId("add-photo")).toBeVisible();
+  await expect(page.getByTestId("add-measurement")).toBeVisible();
 });
 
-test("account page: this week's hours, chart metric switch, dashboard links, workout list", async ({ page }) => {
+test("profile: you, your schedule, your body; no duplicate charts or history", async ({ page }) => {
   await seed(page);
   await page.goto("/profile/");
   await expect(page.getByTestId("profile-workouts")).toHaveText("3");
-  await expect(page.getByTestId("week-headline")).toHaveText(/hours$/);
-  await expect(page.getByTestId("profile-chart")).toBeVisible();
-  await page.getByRole("tab", { name: "Volume" }).click();
-  await expect(page.getByTestId("week-headline")).toHaveText(/kg|lbs/);
-  await page.getByLabel("Chart range").selectOption("Last 12 months");
-  await expect(page.getByTestId("profile-workout-list").getByTestId("workout-card")).toHaveCount(3);
-  for (const [name, url] of [["Exercises", /tab=exercises/], ["Measures", /tab=body/], ["Calendar", /tab=calendar/]] as const) {
-    await page.getByTestId("dashboard").getByText(name, { exact: true }).click();
-    await expect(page).toHaveURL(url);
-    await page.goBack();
-  }
+  await expect(page.getByTestId("weekly-schedule")).toBeVisible();
+  await expect(page.getByLabel("Monday routine")).toHaveValue("");
+  await expect(page.getByTestId("body-card")).toBeVisible();
+  await expect(page.getByTestId("workout-card")).toHaveCount(0);
+  await page.getByText("Stats & records").click();
+  await expect(page).toHaveURL(/progress/);
 });
 
 test("exercises saved as Other get their muscles filled in; unknown ones show as Not set with a link", async ({ page }) => {
@@ -153,7 +145,7 @@ test("exercises saved as Other get their muscles filled in; unknown ones show as
       exercises: ["cx_a", "cx_b"].map((id) => ({ id: id + "e", exerciseId: id, supersetId: null, restSeconds: null, sets: [0, 1, 2].map((i) => ({ id: id + i, type: "normal", weight: 10, reps: 10, completed: true })) })) });
     await new Promise((r) => (tx.oncomplete = r));
   });
-  await page.goto("/statistics/");
+  await page.goto("/progress/");
   const list = page.getByTestId("muscle-list");
   await expect(list).toContainText("Forearms");
   await expect(list).toContainText("Not set");

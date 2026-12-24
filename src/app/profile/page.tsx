@@ -3,51 +3,38 @@ import * as React from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import { Award, CalendarDays, Camera, ChevronDown, ChevronRight, Dumbbell, LayoutTemplate, LineChart, PersonStanding, Settings, Trophy, Users, Pencil } from "lucide-react";
+import { Award, CalendarDays, Camera, ChevronRight, LayoutTemplate, LineChart, Settings, Pencil } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, ListRow, SectionTitle } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
 import { Input, Label, Textarea } from "@/components/ui/input";
-import { WorkoutCard } from "@/components/workout/workout-card";
+import { WeeklySchedule } from "@/components/weekly-schedule";
 import { useExercises, useWorkouts } from "@/lib/hooks";
 import { useSettings } from "@/store/settings";
-import { exerciseBests, exerciseFrequency, milestones, summarize, weeklyTotals, weekStreak } from "@/lib/analytics";
-import { BarTrend } from "@/components/charts";
-import { Segmented } from "@/components/ui/misc";
-import { formatDuration, formatVolume, formatWeight } from "@/lib/units";
+import { milestones, summarize, weekStreak } from "@/lib/analytics";
+import { formatWeight } from "@/lib/units";
 import { getBodyDetails, getProfile, saveBodyDetails, setProfile, type Profile } from "@/lib/repo";
 import { BodyDetailsForm } from "@/components/body-details-form";
 import { ageFrom } from "@/lib/calories";
 import { CM_PER_IN } from "@/lib/units";
 import { blobToDataURL, cn, resizeImage } from "@/lib/utils";
 
-const CHART_RANGES = { "Last 3 months": 13, "Last 6 months": 26, "Last 12 months": 52 } as const;
-type ChartRange = keyof typeof CHART_RANGES;
 
 export default function ProfilePage() {
   const workouts = useWorkouts() ?? [];
-  const { map, lookup } = useExercises();
+  const { lookup } = useExercises();
   const { weightUnit: wu, weekStartsOn } = useSettings();
   const profile = useLiveQuery(() => getProfile(), []);
   const body = useLiveQuery(() => getBodyDetails(), []);
   const { lengthUnit: lu } = useSettings();
   const [editingBody, setEditingBody] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
-  const [metric, setMetric] = React.useState<"duration" | "volume" | "reps">("duration");
-  const [chartRange, setChartRange] = React.useState<ChartRange>("Last 3 months");
-  const [showCount, setShowCount] = React.useState(10);
   const [form, setForm] = React.useState<Profile>({ name: "" });
   const fileRef = React.useRef<HTMLInputElement>(null);
   const totals = summarize(workouts, lookup);
   const streak = weekStreak(workouts, Date.now(), weekStartsOn);
   const ms = milestones(totals.workouts);
-  const topPRs = React.useMemo(() => exerciseFrequency(workouts).slice(0, 30).map((f) => {
-    const ex = map.get(f.exerciseId);
-    if (!ex || ex.type !== "weight_reps") return null;
-    const b = exerciseBests(workouts, f.exerciseId, ex.type);
-    return b.weight ? { ex, b } : null;
-  }).filter(Boolean).slice(0, 8) as { ex: NonNullable<ReturnType<typeof map.get>>; b: ReturnType<typeof exerciseBests> }[], [workouts, map]);
 
   const onAvatar = async (f?: File) => {
     if (!f) return;
@@ -56,21 +43,9 @@ export default function ProfilePage() {
     toast.success("Profile photo updated");
   };
 
-  const weeks = CHART_RANGES[chartRange];
-  const series = weeklyTotals(workouts, lookup, weeks, Date.now(), weekStartsOn);
-  const thisWeek = series[series.length - 1];
-  const chartFmt = (v: number) => metric === "duration" ? `${+(v / 3600).toFixed(1)} h` : metric === "volume" ? formatVolume(v, wu) : `${Math.round(v)} reps`;
-  const chartData = series.map((p) => ({
-    t: p.start,
-    v: metric === "duration" ? p.durationSec : metric === "volume" ? p.volume : p.reps,
-    label: new Date(p.start).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-  }));
-  const headline = metric === "duration" ? `${+(thisWeek.durationSec / 3600).toFixed(1)} hours` : metric === "volume" ? formatVolume(thisWeek.volume, wu) : `${thisWeek.reps} reps`;
-  const shown = workouts.slice(0, showCount);
-
   return (
     <>
-      <PageHeader title={profile?.name ?? "Profile"} large right={
+      <PageHeader title="Profile" large right={
         <div className="flex items-center rounded-full bg-surface-2">
           <button aria-label="Edit profile" className="grid h-10 w-10 place-items-center text-foreground" onClick={() => { setForm(profile ?? { name: "" }); setEditing(true); }}><Pencil className="h-[18px] w-[18px]" /></button>
           <Link href="/settings" aria-label="Settings" className="grid h-10 w-10 place-items-center text-foreground"><Settings className="h-5 w-5" /></Link>
@@ -99,31 +74,9 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <div className="mt-6 flex items-baseline justify-between gap-2">
-          <div className="text-[18px]"><span className="font-bold tabular" data-testid="week-headline">{headline}</span> <span className="text-muted">this week</span></div>
-          <label className="relative flex items-center gap-1 text-[14px] font-semibold text-accent">
-            <select aria-label="Chart range" value={chartRange} onChange={(e) => setChartRange(e.target.value as ChartRange)} className="appearance-none bg-transparent pr-5 outline-none">
-              {Object.keys(CHART_RANGES).map((k) => <option key={k} value={k}>{k}</option>)}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-0 h-4 w-4" />
-          </label>
-        </div>
-        <Card className="mt-2 p-2"><BarTrend data={chartData} fmt={chartFmt} testId="profile-chart" /></Card>
-        <Segmented className="mt-2" value={metric} onChange={setMetric} options={[{ value: "duration", label: "Duration" }, { value: "volume", label: "Volume" }, { value: "reps", label: "Reps" }]} />
-
-        <SectionTitle>Dashboard</SectionTitle>
-        <div className="grid grid-cols-2 gap-2" data-testid="dashboard">
-          {([
-            ["/statistics", "Statistics", LineChart],
-            ["/progress?tab=exercises", "Exercises", Dumbbell],
-            ["/progress?tab=body", "Measures", PersonStanding],
-            ["/progress?tab=calendar", "Calendar", CalendarDays],
-          ] as const).map(([href, label, Icon]) => (
-            <Link key={href} href={href} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-4 text-[16px] font-semibold active:opacity-80">
-              <Icon className="h-5 w-5 text-accent" />{label}
-            </Link>
-          ))}
-        </div>
+        <SectionTitle action={<Link href="/programs" className="text-[13px] font-semibold text-accent">Library</Link>}>Weekly schedule</SectionTitle>
+        <WeeklySchedule weekStartsOn={weekStartsOn} />
+        <p className="mt-2 px-1 text-[12px] text-muted"><CalendarDays className="mr-1 inline h-3 w-3" />Today&apos;s routine shows on Home and the Workout tab. Adding a program from the Library can fill this in for you.</p>
 
         <SectionTitle action={<button className="text-[13px] font-semibold text-accent" onClick={() => setEditingBody(true)} data-testid="edit-body">{body && (body.weightKg || body.heightCm || body.birthYear || body.sex) ? "Edit" : "Add"}</button>}>Body</SectionTitle>
         <Card className="grid grid-cols-4 gap-1 p-3 text-center" data-testid="body-card">
@@ -150,32 +103,12 @@ export default function ProfilePage() {
           ))}
         </Card>
 
-        <SectionTitle action={<Link href="/progress?tab=exercises" className="text-[13px] font-semibold text-accent">All</Link>}>Personal records</SectionTitle>
-        <Card className="divide-y divide-border">
-          {!topPRs.length && <p className="p-4 text-center text-sm text-muted">Records appear after you log weighted exercises.</p>}
-          {topPRs.map(({ ex, b }) => (
-            <Link key={ex.id} href={`/exercise?id=${encodeURIComponent(ex.id)}`} className="flex items-center gap-3 px-4 py-2.5">
-              <Trophy className="h-4 w-4 shrink-0 text-warning" />
-              <span className="min-w-0 flex-1 truncate text-[15px]">{ex.name}</span>
-              <span className="text-right text-[13px] tabular"><span className="font-semibold">{formatWeight(b.weight!.value, wu)}</span>{b["1rm"] && <span className="block text-muted">1RM {formatWeight(b["1rm"].value, wu)}</span>}</span>
-            </Link>
-          ))}
-        </Card>
-
         <SectionTitle>More</SectionTitle>
         <Card className="divide-y divide-border overflow-hidden">
-          <ListRow href="/programs" icon={<LayoutTemplate className="h-5 w-5" />} title="Routine library & schedule" right={<ChevronRight className="h-4 w-4 text-muted" />} />
-          <ListRow href="/social" icon={<Users className="h-5 w-5" />} title="Friends & feed" subtitle="Optional – requires your own free cloud setup" right={<ChevronRight className="h-4 w-4 text-muted" />} />
+          <ListRow href="/progress" icon={<LineChart className="h-5 w-5" />} title="Stats & records" subtitle="Charts, muscles, personal records, body" right={<ChevronRight className="h-4 w-4 text-muted" />} />
+          <ListRow href="/programs" icon={<LayoutTemplate className="h-5 w-5" />} title="Routine library" right={<ChevronRight className="h-4 w-4 text-muted" />} />
           <ListRow href="/settings" icon={<Settings className="h-5 w-5" />} title="Settings, backup & import" right={<ChevronRight className="h-4 w-4 text-muted" />} />
         </Card>
-
-        <SectionTitle>Workouts</SectionTitle>
-        <div className="space-y-3" data-testid="profile-workout-list">
-          {!workouts.length && <p className="rounded-2xl bg-surface p-4 text-center text-[14px] text-muted">Your finished workouts show up here.</p>}
-          {shown.map((w) => <WorkoutCard key={w.id} w={w} map={map} lookup={lookup} unit={wu} />)}
-          {workouts.length > shown.length && <Button variant="secondary" className="w-full" onClick={() => setShowCount((n) => n + 10)}>Show more workouts</Button>}
-          {totals.workouts > 0 && <p className="text-center text-[13px] text-muted">Average workout: {formatDuration(totals.durationSec / totals.workouts)}</p>}
-        </div>
       </PageBody>
 
       <Sheet open={editingBody} onOpenChange={setEditingBody} title="Body details">

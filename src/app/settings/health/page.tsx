@@ -13,7 +13,7 @@ const STEPS: React.ReactNode[] = [
   <>Tap the name at the top and call it exactly <b>{HEALTH_SHORTCUT_NAME}</b>.</>,
   <>Tap <b>Search Actions</b>, find <b>Get Dictionary from Input</b> and add it. It should say “Get dictionary from <b>Shortcut Input</b>”.</>,
   <>Add <b>Get Dictionary Value</b>. Set it to get <b>Value</b> for key <b>minutes</b> in <b>Dictionary</b>.</>,
-  <>Add another <b>Get Dictionary Value</b> for key <b>calories</b>. If its last blue word isn’t <b>Dictionary</b>, tap it and choose <b>Dictionary</b>.</>,
+  <>Add another <b>Get Dictionary Value</b> for key <b>calories</b>. <b>Watch out:</b> Shortcuts fills its last blue word with “Dictionary Value” (the minutes). Tap that word → <b>Select Variable</b> → tap the <b>Get dictionary from Shortcut Input</b> step, so it ends in <b>Dictionary</b> like the step above.</>,
   <>Add <b>Log Workout</b> (under Health), set the type to <b>Traditional Strength Training</b>, then tap the <b>›</b> arrow to show its options.</>,
   <>Tap <b>Duration</b> → <b>Select Variable</b> → tap the <b>minutes</b> step. Set the unit to <b>minutes</b>.</>,
   <>Tap the calories (energy) field → <b>Select Variable</b> → tap the <b>calories</b> step.</>,

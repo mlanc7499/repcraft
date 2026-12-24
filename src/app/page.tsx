@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Flame, Play, Plus, Dumbbell, Settings } from "lucide-react";
+import { Flame, Play, Plus, Dumbbell } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, Empty, SectionTitle } from "@/components/ui/misc";
@@ -37,8 +37,7 @@ export default function HomePage() {
 
   return (
     <>
-      <PageHeader title="Home" large subtitle={new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
-        right={<Link href="/settings" aria-label="Settings" className="grid h-10 w-10 place-items-center text-muted"><Settings className="h-5 w-5" /></Link>} />
+      <PageHeader title="Home" large subtitle={new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} />
       <PageBody>
         <Card className="p-4">
           <div className="flex items-center justify-between">
@@ -80,7 +79,7 @@ export default function HomePage() {
           </Card>
         )}
 
-        <SectionTitle action={<Link href="/progress?tab=calendar" className="text-[13px] font-semibold text-accent">Calendar</Link>}>Workouts</SectionTitle>
+        <SectionTitle action={<Link href="/progress?tab=calendar" className="text-[13px] font-semibold text-accent">Calendar</Link>}>History</SectionTitle>
         {workouts && workouts.length === 0 && (
           <Card>
             <Empty icon={<Dumbbell className="h-6 w-6" />} title="Log your first workout">

@@ -8,23 +8,21 @@ import { PageBody, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, SectionTitle } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
-import { Select, Input } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { PROGRAM_TEMPLATES, addTemplateRoutine, installProgram, type ProgramTemplate } from "@/data/templates";
 import { EXERCISE_IMAGE_BASE } from "@/lib/repo";
 import { db } from "@/lib/db";
-import { getSchedule, saveFolder, setSchedule } from "@/lib/repo";
+import { saveFolder } from "@/lib/repo";
 import { useExercises } from "@/lib/hooks";
 import { uid } from "@/lib/id";
-import type { Weekday, WeeklySchedule } from "@/lib/types";
+import type { Weekday } from "@/lib/types";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default function ProgramsPage() {
   const router = useRouter();
   const { map } = useExercises();
-  const routines = useLiveQuery(async () => (await db.routines.toArray()).sort((a, b) => a.name.localeCompare(b.name)), []);
-  const schedule = useLiveQuery(() => getSchedule(), []);
   const [open, setOpen] = React.useState<ProgramTemplate | null>(null);
   const [applySchedule, setApplySchedule] = React.useState(true);
   const [customName, setCustomName] = React.useState("");
@@ -40,11 +38,6 @@ export default function ProgramsPage() {
     await addTemplateRoutine(t, i);
     toast.success(`${t.routines[i].name} added to My Routines`);
   };
-  const updateDay = async (d: Weekday, routineId: string) => {
-    const s: WeeklySchedule = { ...(schedule ?? {}) };
-    s[d] = routineId || null;
-    await setSchedule(s);
-  };
   const createCustom = async () => {
     const name = customName.trim();
     if (!name) return;
@@ -53,8 +46,6 @@ export default function ProgramsPage() {
     toast.success(`Program “${name}” created – add routines to it from the Workout tab`);
     router.push("/workout");
   };
-  // Show days starting Monday
-  const order: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
 
   return (
     <>
@@ -72,23 +63,9 @@ export default function ProgramsPage() {
           ))}
         </div>
 
-        <SectionTitle>Weekly schedule</SectionTitle>
-        <Card className="divide-y divide-border">
-          {order.map((d) => (
-            <div key={d} className="flex items-center gap-3 px-4 py-2">
-              <div className="w-24 text-[15px] font-medium">{DAYS[d]}</div>
-              <Select aria-label={`${DAYS[d]} routine`} value={schedule?.[d] ?? ""} onChange={(e) => updateDay(d, e.target.value)} className="h-9 flex-1 text-[14px]">
-                <option value="">Rest day</option>
-                {(routines ?? []).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </Select>
-            </div>
-          ))}
-        </Card>
-        <p className="mt-2 px-1 text-[12px] text-muted"><CalendarDays className="mr-1 inline h-3 w-3" />Today&apos;s scheduled routine appears on Home and the Workout tab.</p>
-
         <SectionTitle>Build your own</SectionTitle>
         <Card className="space-y-2 p-4">
-          <p className="text-[14px] text-muted">A program is a folder of routines plus a weekly schedule. Name it, add routines from the Workout tab, then assign days above.</p>
+          <p className="text-[14px] text-muted">A program is a folder of routines plus a weekly schedule. Name it, add routines from the Workout tab, then pick days in Profile → Weekly schedule.</p>
           <div className="flex gap-2">
             <Input value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="e.g. Summer Strength Block" />
             <Button onClick={createCustom}><FolderPlus className="h-4 w-4" /></Button>

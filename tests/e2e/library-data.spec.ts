@@ -34,7 +34,7 @@ test("analytics reflect saved workouts", async ({ page }) => {
   await logSet(page, 0, 0, "100", "5");
   await finishWorkout(page);
   await page.goto("/progress/");
-  await expect(page.getByTestId("total-workouts")).toHaveText("1");
+  await expect(page.getByTestId("tile-workouts")).toContainText("1");
   await expect(page.getByTestId("totals-chart").locator(".recharts-bar-rectangle path")).toHaveCount(1);
   await page.goto("/exercise/?id=Barbell_Squat");
   await expect(page.getByText("Times performed")).toBeVisible();

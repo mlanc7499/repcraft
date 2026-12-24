@@ -28,7 +28,7 @@ import { cn, BASE_PATH } from "@/lib/utils";
 const TABS = [
   { href: "/", label: "Home", icon: House, match: (p: string) => p === "/" || p.startsWith("/workouts") },
   { href: "/workout", label: "Workout", icon: Dumbbell, match: (p: string) => p.startsWith("/workout") && !p.startsWith("/workouts") || p.startsWith("/routine") || p.startsWith("/programs") || p.startsWith("/exercise") },
-  { href: "/progress", label: "Progress", icon: ChartNoAxesColumn, match: (p: string) => p.startsWith("/progress") },
+  { href: "/progress", label: "Stats", icon: ChartNoAxesColumn, match: (p: string) => p.startsWith("/progress") || p.startsWith("/statistics") },
   { href: "/profile", label: "Profile", icon: UserRound, match: (p: string) => p.startsWith("/profile") || p.startsWith("/settings") || p.startsWith("/social") },
 ];
 
