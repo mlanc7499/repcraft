@@ -159,6 +159,7 @@ export default function SettingsPage() {
         <SectionTitle>Appearance</SectionTitle>
         <Card className="divide-y divide-border">
           <Link href="/settings/appearance" className="flex items-center gap-3 px-4 py-3 active:bg-surface-2" data-testid="customize-app"><Palette className="h-5 w-5 text-accent" /><div className="flex-1"><div className="text-[15px]">Customize your app</div><div className="text-[12px] text-muted">{getLook(s.look).name} look · colors, fonts, corners</div></div><ChevronRight className="h-4 w-4 text-muted" /></Link>
+          <Row label="Body map figure" sub="On Stats. Auto follows the sex in your body details"><Segmented className="w-48" value={s.bodyFigure} onChange={(v) => s.set({ bodyFigure: v })} options={[{ value: "auto", label: "Auto" }, { value: "male", label: "Male" }, { value: "female", label: "Female" }]} /></Row>
           <Row label="First day of week"><Segmented className="w-36" value={String(s.weekStartsOn) as "0" | "1"} onChange={(v) => s.set({ weekStartsOn: Number(v) as 0 | 1 })} options={[{ value: "1", label: "Mon" }, { value: "0", label: "Sun" }]} /></Row>
         </Card>
 

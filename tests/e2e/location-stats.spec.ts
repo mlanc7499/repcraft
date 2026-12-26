@@ -104,6 +104,7 @@ test("stats: one range drives totals, body map, radar and muscle list; old Stati
   await expect(page.getByTestId("tile-sets")).toContainText("5 more");
   await expect(page.getByTestId("body-front").locator('[data-muscle="Chest"]').first()).toHaveAttribute("data-sets", "4");
   await expect(page.getByTestId("body-front").locator('[data-muscle="Quadriceps"]').first()).toHaveAttribute("data-sets", "3");
+  await expect(page.locator("[data-figure]")).toHaveAttribute("data-figure", "male");
   await expect(page.getByTestId("radar")).toBeVisible();
   await expect(page.getByTestId("muscle-list")).toContainText("Chest");
   await expect(page.getByTestId("totals-chart")).toBeVisible();
@@ -152,4 +153,13 @@ test("exercises saved as Other get their muscles filled in; unknown ones show as
   await expect(list).not.toContainText("Other");
   await page.getByTestId("untagged").getByText("Coach's Special").click();
   await expect(page).toHaveURL(/exercise\/?\?id=cx_b/);
+});
+
+test("body map figure follows Settings", async ({ page }) => {
+  await seed(page);
+  await page.goto("/settings/");
+  await page.getByRole("tab", { name: "Female" }).click();
+  await page.goto("/progress/");
+  await expect(page.locator("[data-figure]")).toHaveAttribute("data-figure", "female");
+  await expect(page.getByTestId("body-front").locator('[data-muscle="Chest"]').first()).toHaveAttribute("data-sets", "4");
 });

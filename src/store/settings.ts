@@ -53,6 +53,8 @@ export interface Settings {
   favoriteLiftId: string | null;
   /** Day of the week the check-in is due (0 = Sunday). */
   checkInDay: number;
+  /** Body map figure: follows the sex in body details ("auto"), or a fixed choice. */
+  bodyFigure: "auto" | "male" | "female";
 }
 
 export type Goal = "lose" | "maintain" | "gain";
@@ -105,6 +107,7 @@ export const DEFAULT_SETTINGS: Settings = {
   homeCards: ["week", "today", "checkin", "habits", "food", "history"],
   favoriteLiftId: null,
   checkInDay: 0,
+  bodyFigure: "auto",
 };
 
 interface SettingsState extends Settings {
