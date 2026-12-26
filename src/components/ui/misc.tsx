@@ -41,6 +41,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
     <div className={cn("flex rounded-xl bg-surface-2 p-1", className)} role="tablist">
       {options.map((o) => (
         <button
+          type="button"
           key={o.value}
           role="tab"
           aria-selected={o.value === value}

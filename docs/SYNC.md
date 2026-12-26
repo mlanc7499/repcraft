@@ -20,15 +20,20 @@ Accounts are optional. Without one, everything stays on the device, exactly as b
   It also runs from Settings → Account → Sync now.
 
 ## Rest-timer notifications
-Optional, and no account needed: Settings → Timers → Rest timer notifications.
-If a rest timer is running when you leave the app, the app asks the server to push a notification at the end time.
-Coming back to the app cancels it. One Durable Object per push subscription holds at most one pending
+Optional, and no account needed: Settings → Workout → Rest timer notifications, or the bell on the rest timer bar.
+The notification is booked with the server as soon as a rest starts (while the phone is surely awake and online),
+and booked again on leaving the app if the time changed. While the app is on screen it's cancelled about 2 seconds
+before the rest ends, so you aren't pinged on top of the in-app timer; skipping the rest cancels it. One Durable Object per push subscription holds at most one pending
 notification and fires it with an alarm. It stores only the browser's anonymous push address, the time and the text,
 and deletes them once sent. Messages are encrypted (RFC 8291) and signed with VAPID (RFC 8292).
 Only real push services (Apple, Google, Mozilla, Microsoft) are accepted as endpoints.
 On iPhone this needs the Home Screen app on iOS 16.4 or later.
 
 The VAPID private key is a Worker secret (`wrangler secret put VAPID_PRIVATE_JWK`); the public key is in `wrangler.toml`.
+
+## AI meal estimates
+
+`POST /v1/ai/meal` with `{ messages: [{ role, content }], image? }` returns `{ reply, items: [{ name, portion, kcal, protein, carbs, fat }] }`. No account needed; only requests from the app's own origins are accepted. The server passes the conversation to Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast` for text, `@cf/meta/llama-4-scout-17b-16e-instruct` for a photo), checks and clamps the numbers, and stores nothing except a daily request count per SHA-256 of the day and caller address (table `ai_usage`, rows from earlier days deleted). Limits: 40 estimates per address per day, 1,500 in total per day, so the account's free Workers AI allowance isn't run out by one person. The app always shows estimates as editable before anything is logged, and manual entry works offline. Parsing checks: `npx tsx test/meal-parse.test.ts`.
 
 ## Updates
 Each build writes `version.json` (the git commit). The app checks it on start, whenever it comes back to the

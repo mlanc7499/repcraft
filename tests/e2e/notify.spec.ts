@@ -45,15 +45,32 @@ test("rest timer notification is scheduled when leaving the app and cancelled on
   const endsAt = await page.evaluate(() => JSON.parse(localStorage.getItem("repcraft-rest-timer")!).state.endsAt);
   expect(endsAt).toBeGreaterThan(Date.now());
 
-  await setVisibility(page, "hidden");
+  // Booked the moment the rest starts, so it works even if the phone locks before the page can react.
   await expect.poll(() => calls.length).toBe(1);
   expect(calls[0].path).toBe("/v1/push/schedule");
   expect(calls[0].body).toMatchObject({ subscription: FAKE_SUB, at: endsAt, title: "Rest is over" });
   expect(String(calls[0].body.body)).toContain("Bench Press");
 
+  // Leaving the app doesn't book it twice; coming back cancels it.
+  await setVisibility(page, "hidden");
+  await page.waitForTimeout(300);
+  expect(calls).toHaveLength(1);
   await setVisibility(page, "visible");
   await expect.poll(() => calls.length).toBe(2);
   expect(calls[1]).toEqual({ path: "/v1/push/cancel", body: { endpoint: FAKE_SUB.endpoint } });
+  // Leaving again books it again.
+  await setVisibility(page, "hidden");
+  await expect.poll(() => calls.length).toBe(3);
+  expect(calls[2].path).toBe("/v1/push/schedule");
+  await setVisibility(page, "visible");
+  await expect.poll(() => calls.length).toBe(4);
+  // Skipping the rest while away cancels the booking.
+  await setVisibility(page, "hidden");
+  await expect.poll(() => calls.length).toBe(5);
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect.poll(() => calls.length).toBe(6);
+  expect(calls[5].path).toBe("/v1/push/cancel");
+  await setVisibility(page, "visible");
 
   // Turning it off stops it.
   await page.goto("/settings/");
@@ -87,4 +104,24 @@ test("a push from the server shows the notification", async ({ page, context }) 
   });
   await cdp.send("ServiceWorker.deliverPushMessage", { origin: new URL(scope).origin, registrationId: regId, data: JSON.stringify({ title: "Rest is over", body: "Bench Press: time for your next set.", tag: "rest-timer" }) });
   await expect.poll(() => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title} | ${n.body}`))).toEqual(["Rest is over | Bench Press: time for your next set."]);
+});
+
+test("the rest timer offers to turn notifications on, once", async ({ page }) => {
+  const calls: string[] = [];
+  await page.route(`${SYNC}/**`, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/v1/push/key") return route.fulfill({ json: { publicKey: "BG2ymBhg4G5d2fVgXyweaUSJYhe8QbAWPw_suRhfzBbLp7-wg90cA_eQP4Cxp0hrPEswiev1rCfD8AHFFkn9Bas" } });
+    calls.push(path);
+    return route.fulfill({ json: { ok: true } });
+  });
+  await asHomeScreenApp(page);
+  await startEmpty(page);
+  await addExercise(page, "bench press");
+  await logSet(page, 0, 0, "60", "8");
+  await page.getByTestId("rest-notify-ask").click();
+  await expect(page.getByText("even with the phone locked")).toBeVisible();
+  await expect(page.getByTestId("rest-notify-ask")).toHaveCount(0);
+  await expect.poll(() => calls).toContain("/v1/push/schedule");
+  await page.goto("/settings/");
+  await expect(page.getByTestId("rest-notify")).toBeChecked();
 });

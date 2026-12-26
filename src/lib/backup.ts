@@ -112,6 +112,9 @@ export const backupSchema = z.object({
     measurements: z.array(measurementSchema).default([]),
     photos: z.array(photoSchema).default([]),
     kv: z.array(z.object({ key: z.string(), value: z.unknown() })).default([]),
+    foods: z.array(z.object({ id: z.string(), day: z.string(), meal: z.enum(["breakfast", "lunch", "dinner", "snack"]), name: z.string(), portion: z.string().optional(), kcal: num, protein: num, carbs: num, fat: num, source: z.enum(["ai", "manual"]), createdAt: num, updatedAt: num })).default([]),
+    checkins: z.array(z.object({ id: z.string(), date: num, weightKg: num.nullable().optional(), photoIds: z.array(z.string()), note: z.string().optional(), createdAt: num, updatedAt: num })).default([]),
+    habitDays: z.array(z.object({ id: z.string(), done: z.array(z.string()), createdAt: num, updatedAt: num })).default([]),
     settings: z.record(z.string(), z.unknown()).optional(),
   }),
 });
@@ -135,6 +138,7 @@ export function dataUrlToBlob(url: string): Blob {
 }
 
 export async function createBackup(opts: { includePhotos?: boolean; settings?: Record<string, unknown> } = {}): Promise<Backup> {
+  const [foods, checkins, habitDays] = await Promise.all([db.foods.toArray(), db.checkins.toArray(), db.habitDays.toArray()]);
   const [workouts, routines, folders, exercises, measurements, photos, kv] = await Promise.all([
     db.workouts.toArray(),
     db.routines.toArray(),
@@ -157,6 +161,9 @@ export async function createBackup(opts: { includePhotos?: boolean; settings?: R
       measurements,
       photos: await Promise.all(photos.map(async (p) => ({ id: p.id, date: p.date, note: p.note, dataUrl: await blobToDataUrl(p.blob) }))),
       kv,
+      foods,
+      checkins,
+      habitDays,
       settings: opts.settings,
     },
   } as Backup;
@@ -204,9 +211,9 @@ export async function restoreBackup(b: Backup, mode: ImportMode): Promise<Import
   const newer = <T extends { id: string; updatedAt?: number }>(incoming: T, existing: T | undefined) =>
     !existing || (incoming.updatedAt ?? 0) >= (existing.updatedAt ?? 0);
 
-  await db.transaction("rw", [db.workouts, db.routines, db.folders, db.exercises, db.measurements, db.photos, db.kv], async () => {
+  await db.transaction("rw", [db.workouts, db.routines, db.folders, db.exercises, db.measurements, db.photos, db.kv, db.foods, db.checkins, db.habitDays], async () => {
     if (mode === "replace") {
-      await Promise.all([db.workouts.clear(), db.routines.clear(), db.folders.clear(), db.measurements.clear(), db.photos.clear()]);
+      await Promise.all([db.workouts.clear(), db.routines.clear(), db.folders.clear(), db.measurements.clear(), db.photos.clear(), db.foods.clear(), db.checkins.clear(), db.habitDays.clear()]);
       const custom = await db.exercises.filter((e) => Boolean(e.custom)).primaryKeys();
       await db.exercises.bulkDelete(custom);
       await db.exercises.toCollection().modify({ archived: false });
@@ -279,6 +286,9 @@ export async function restoreBackup(b: Backup, mode: ImportMode): Promise<Import
       res.photos++;
     }
     for (const k of b.data.kv) await db.kv.put(k);
+    for (const f of b.data.foods) if (newer(f, await db.foods.get(f.id))) await db.foods.put(f);
+    for (const c of b.data.checkins) if (newer(c, await db.checkins.get(c.id))) await db.checkins.put(c);
+    for (const h of b.data.habitDays) if (newer(h, await db.habitDays.get(h.id))) await db.habitDays.put(h);
   });
   return res;
 }

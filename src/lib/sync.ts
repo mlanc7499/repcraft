@@ -317,8 +317,8 @@ export async function deleteAccount() {
 
 export async function eraseLocalData() {
   await withoutTracking(async () => {
-    await db.transaction("rw", [db.workouts, db.routines, db.folders, db.measurements, db.photos, db.exercises, db.kv, db.backups], async () => {
-      await Promise.all([db.workouts.clear(), db.routines.clear(), db.folders.clear(), db.measurements.clear(), db.photos.clear(), db.backups.clear()]);
+    await db.transaction("rw", [db.workouts, db.routines, db.folders, db.measurements, db.photos, db.exercises, db.kv, db.backups, db.foods, db.checkins, db.habitDays], async () => {
+      await Promise.all([db.workouts.clear(), db.routines.clear(), db.folders.clear(), db.measurements.clear(), db.photos.clear(), db.backups.clear(), db.foods.clear(), db.checkins.clear(), db.habitDays.clear()]);
       await db.exercises.filter((e) => Boolean(e.custom)).delete();
       await db.kv.delete("profile");
     });

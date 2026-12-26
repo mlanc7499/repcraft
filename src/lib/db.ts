@@ -1,6 +1,9 @@
 import Dexie, { type Table } from "dexie";
 import type {
+  CheckIn,
   Exercise,
+  FoodEntry,
+  HabitDay,
   Folder,
   KV,
   LocalBackup,
@@ -24,6 +27,9 @@ export class RepcraftDB extends Dexie {
   photos!: Table<ProgressPhoto, string>;
   backups!: Table<LocalBackup, string>;
   kv!: Table<KV, string>;
+  foods!: Table<FoodEntry, string>;
+  checkins!: Table<CheckIn, string>;
+  habitDays!: Table<HabitDay, string>;
 
   constructor(name = "repcraft") {
     super(name);
@@ -56,16 +62,23 @@ export class RepcraftDB extends Dexie {
           if (!r.updatedAt) r.updatedAt = now;
         });
       });
+
+    // v3: food log, weekly check-ins, daily habits
+    this.version(3).stores({
+      foods: "id, day, updatedAt",
+      checkins: "id, date",
+      habitDays: "id",
+    });
   }
 }
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 // ---------- Change tracking (for account sync) ----------
 // Every create, update and delete of a synced item is reported to a listener (src/lib/sync.ts),
 // which remembers it until the next sync. Changes that came *from* the server are applied inside
 // `withoutTracking` so they aren't sent back.
-export type SyncKind = "workout" | "routine" | "folder" | "exercise" | "measurement" | "photo" | "profile";
+export type SyncKind = "workout" | "routine" | "folder" | "exercise" | "measurement" | "photo" | "profile" | "food" | "checkin" | "habitday";
 type ChangeListener = (kind: SyncKind, id: string, deleted: boolean) => void;
 let changeListener: ChangeListener | null = null;
 let muted = 0;
@@ -79,6 +92,7 @@ export async function withoutTracking<T>(fn: () => Promise<T>): Promise<T> {
 export const SYNC_TABLES: [keyof RepcraftDB & string, SyncKind][] = [
   ["workouts", "workout"], ["routines", "routine"], ["folders", "folder"], ["exercises", "exercise"],
   ["measurements", "measurement"], ["photos", "photo"],
+  ["foods", "food"], ["checkins", "checkin"], ["habitDays", "habitday"],
 ];
 function installTracking(d: RepcraftDB) {
   const report = (kind: SyncKind, id: unknown, deleted: boolean) => {

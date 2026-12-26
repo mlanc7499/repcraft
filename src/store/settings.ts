@@ -37,7 +37,37 @@ export interface Settings {
   outlineCards: boolean | null;
   /** Whether the first-run welcome and profile setup has been completed on this device. */
   onboarded: boolean;
+  /** Food: a daily calorie target typed in (null = worked out from body details, goal and activity). */
+  kcalTarget: number | null;
+  nutritionGoal: Goal;
+  activity: Activity;
+  /** Protein target, grams per kg of body weight. */
+  proteinPerKg: number;
+  /** Daily habits that are switched on, and their targets. */
+  habits: HabitId[];
+  waterTargetL: number;
+  stepTarget: number;
+  /** Home: which cards show, in order. */
+  homeCards: HomeCardId[];
+  /** Exercise charted on the Home "lift" card (null = most logged). */
+  favoriteLiftId: string | null;
+  /** Day of the week the check-in is due (0 = Sunday). */
+  checkInDay: number;
 }
+
+export type Goal = "lose" | "maintain" | "gain";
+export type Activity = "low" | "light" | "moderate" | "high";
+export type HabitId = "protein" | "water" | "steps" | "calories";
+export type HomeCardId = "week" | "today" | "checkin" | "habits" | "food" | "lift" | "history";
+export const HOME_CARDS: { id: HomeCardId; name: string }[] = [
+  { id: "week", name: "This week" },
+  { id: "today", name: "Today's plan" },
+  { id: "checkin", name: "Weekly check-in" },
+  { id: "habits", name: "Daily habits" },
+  { id: "food", name: "Food today" },
+  { id: "lift", name: "Favourite lift" },
+  { id: "history", name: "History" },
+];
 
 export const DEFAULT_SETTINGS: Settings = {
   weightUnit: "kg",
@@ -65,6 +95,16 @@ export const DEFAULT_SETTINGS: Settings = {
   upperHeadings: null,
   outlineCards: null,
   onboarded: false,
+  kcalTarget: null,
+  nutritionGoal: "maintain",
+  activity: "light",
+  proteinPerKg: 1.8,
+  habits: ["protein", "water", "steps"],
+  waterTargetL: 3,
+  stepTarget: 8000,
+  homeCards: ["week", "today", "checkin", "habits", "food", "history"],
+  favoriteLiftId: null,
+  checkInDay: 0,
 };
 
 interface SettingsState extends Settings {

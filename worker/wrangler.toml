@@ -10,6 +10,9 @@ VAPID_PUBLIC_KEY = "BG2ymBhg4G5d2fVgXyweaUSJYhe8QbAWPw_suRhfzBbLp7-wg90cA_eQP4Cx
 VAPID_SUBJECT = "https://mlanc7499.github.io/repcraft/"
 # VAPID_PRIVATE_JWK is a secret: `wrangler secret put VAPID_PRIVATE_JWK` (or .dev.vars locally)
 
+[ai]
+binding = "AI"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "repcraft-sync"

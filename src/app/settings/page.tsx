@@ -12,6 +12,8 @@ import { Sheet } from "@/components/ui/sheet";
 import Link from "next/link";
 import { AccountCard } from "@/components/account-card";
 import { RestNotificationsRow } from "@/components/rest-notifications-row";
+import { HABITS } from "@/lib/habits";
+import type { HabitId } from "@/store/settings";
 import { AppVersionRow } from "@/components/app-version-row";
 import { getLook } from "@/lib/looks";
 import { applyRelink, planRelink, type RelinkPlan } from "@/lib/relink";
@@ -167,8 +169,8 @@ export default function SettingsPage() {
               {REST_PRESETS.map((r) => <option key={r} value={r}>{r === 0 ? "Off" : formatDuration(r)}</option>)}
             </Select>
           </Row>
-          <Row label="Timer sound" sub="Plays when rest is over (app must be open)"><Switch checked={s.timerSound} onCheckedChange={(v) => s.set({ timerSound: v })} /></Row>
           <RestNotificationsRow />
+          <Row label="Timer sound" sub="Plays when rest is over (app must be open)"><Switch checked={s.timerSound} onCheckedChange={(v) => s.set({ timerSound: v })} /></Row>
           <Row label="Form cues" sub="A short coaching cue under each exercise while you log"><Switch checked={s.showCues} onCheckedChange={(v) => s.set({ showCues: v })} data-testid="cues-toggle" /></Row>
           <Row label="Next-set targets" sub="Suggests weight and reps from your last session"><Switch checked={s.showSuggestions} onCheckedChange={(v) => s.set({ showSuggestions: v })} data-testid="suggest-toggle" /></Row>
           <Row label="Calorie estimates" sub="Rough estimate on finished workouts, from your body details"><Switch checked={s.showCalories} onCheckedChange={(v) => s.set({ showCalories: v })} data-testid="calories-toggle" /></Row>
@@ -176,6 +178,17 @@ export default function SettingsPage() {
           <Link href="/settings/health" className="flex items-center gap-3 px-4 py-3 active:bg-surface-2" data-testid="apple-health"><HeartPulse className="h-5 w-5 text-danger" /><div className="flex-1"><div className="text-[15px]">Apple Health</div><div className="text-[12px] text-muted">{s.healthShortcut ? "On · via Shortcuts" : "Send workouts to Health and Fitness"}</div></div><ChevronRight className="h-4 w-4 text-muted" /></Link>
           <Row label="Haptics & vibration" sub="Where the device supports it"><Switch checked={s.vibration} onCheckedChange={(v) => s.set({ vibration: v })} /></Row>
           <Row label="Keep screen awake" sub="During an active workout"><Switch checked={s.keepAwake} onCheckedChange={(v) => s.set({ keepAwake: v })} /></Row>
+        </Card>
+
+        <SectionTitle>Daily habits</SectionTitle>
+        <Card className="divide-y divide-border" id="habits">
+          {(Object.keys(HABITS) as HabitId[]).map((h) => (
+            <Row key={h} label={HABITS[h].name} sub={h === "protein" ? "Ticks itself when your food log reaches the protein target" : h === "calories" ? "Ticks itself when you're within 10% of your calorie target" : "Tap to tick it off each day"}>
+              <Switch data-testid={`habit-toggle-${h}`} checked={s.habits.includes(h)} onCheckedChange={(v) => s.set({ habits: v ? [...s.habits, h] : s.habits.filter((x) => x !== h) })} />
+            </Row>
+          ))}
+          {s.habits.includes("water") && <Row label="Water target"><Select aria-label="Water target" className="h-9 w-28 text-[14px]" value={s.waterTargetL} onChange={(e) => s.set({ waterTargetL: Number(e.target.value) })}>{[1.5, 2, 2.5, 3, 3.5, 4, 5].map((l) => <option key={l} value={l}>{l} L</option>)}</Select></Row>}
+          {s.habits.includes("steps") && <Row label="Step target"><Select aria-label="Step target" className="h-9 w-28 text-[14px]" value={s.stepTarget} onChange={(e) => s.set({ stepTarget: Number(e.target.value) })}>{[5000, 6000, 7000, 8000, 10000, 12000, 15000].map((n) => <option key={n} value={n}>{n.toLocaleString()}</option>)}</Select></Row>}
         </Card>
 
         <SectionTitle>Backup & export</SectionTitle>

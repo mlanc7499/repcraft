@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Flame, Play, Plus, Dumbbell } from "lucide-react";
+import { Flame, Play, Plus, Dumbbell, SlidersHorizontal, Utensils } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, Empty, SectionTitle } from "@/components/ui/misc";
@@ -16,11 +16,20 @@ import { formatDuration, formatVolume } from "@/lib/units";
 import { getSchedule } from "@/lib/repo";
 import { db } from "@/lib/db";
 import { cn } from "@/lib/utils";
+import { HabitsCard } from "@/components/home/habits-card";
+import { CheckInCard } from "@/components/home/checkin-card";
+import { LiftCard } from "@/components/home/lift-card";
+import { CustomizeHome } from "@/components/home/customize-home";
+import { MacroSummary } from "@/components/food/macro-summary";
+import { useFoodDay } from "@/components/food/use-food";
+import { dayOf } from "@/lib/nutrition";
 
 export default function HomePage() {
   const workouts = useWorkouts();
   const { map, lookup } = useExercises();
-  const { weightUnit, weekStartsOn } = useSettings();
+  const { weightUnit, weekStartsOn, homeCards } = useSettings();
+  const food = useFoodDay(dayOf());
+  const [customize, setCustomize] = React.useState(false);
   const start = useStartWorkout();
   const schedule = useLiveQuery(() => getSchedule(), []);
   const routines = useLiveQuery(() => db.routines.toArray(), []);
@@ -37,8 +46,13 @@ export default function HomePage() {
 
   return (
     <>
-      <PageHeader title="Home" large subtitle={new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} />
+      <PageHeader title="Home" large subtitle={new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+        right={<button aria-label="Customize Home" data-testid="customize-home" className="grid h-10 w-10 place-items-center rounded-full text-muted" onClick={() => setCustomize(true)}><SlidersHorizontal className="h-5 w-5" /></button>} />
       <PageBody>
+        <div className="space-y-3">
+          {homeCards.map((id) => {
+            switch (id) {
+              case "week": return <React.Fragment key={id}>
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div className="text-[15px] font-semibold">This week</div>
@@ -69,7 +83,9 @@ export default function HomePage() {
           </div>
         </Card>
 
-        {todayRoutine && (
+              </React.Fragment>;
+              case "today": return todayRoutine ? <React.Fragment key={id}>
+        
           <Card className="mt-3 flex items-center gap-3 p-4">
             <div className="min-w-0 flex-1">
               <div className="text-[12px] font-semibold uppercase text-accent">Today&apos;s plan</div>
@@ -77,8 +93,19 @@ export default function HomePage() {
             </div>
             <Button onClick={() => start(todayRoutine)}><Play className="h-4 w-4 fill-current" /> Start</Button>
           </Card>
-        )}
-
+              </React.Fragment> : null;
+              case "checkin": return <CheckInCard key={id} />;
+              case "habits": return <HabitsCard key={id} targets={food.targets} />;
+              case "food": return (
+                <Link key={id} href="/food" className="block" data-testid="home-food">
+                  <Card className="p-4">
+                    <div className="mb-3 flex items-center justify-between"><div className="text-[15px] font-semibold">Food today</div><span className="flex items-center gap-1 text-[13px] font-semibold text-accent"><Utensils className="h-4 w-4" /> Log</span></div>
+                    <MacroSummary total={food.total} targets={food.targets} compact />
+                  </Card>
+                </Link>
+              );
+              case "lift": return <LiftCard key={id} workouts={workouts ?? []} map={map} />;
+              case "history": return <div key={id}>
         <SectionTitle action={<Link href="/progress?tab=calendar" className="text-[13px] font-semibold text-accent">Calendar</Link>}>History</SectionTitle>
         {workouts && workouts.length === 0 && (
           <Card>
@@ -95,7 +122,13 @@ export default function HomePage() {
           {visible.map((w) => <WorkoutCard key={w.id} w={w} lookup={lookup} map={map} unit={weightUnit} prs={prs.get(w.id)} />)}
           {sentinel}
         </div>
+              </div>;
+              default: return null;
+            }
+          })}
+        </div>
       </PageBody>
+      <CustomizeHome open={customize} onOpenChange={setCustomize} />
     </>
   );
 }

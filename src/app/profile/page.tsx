@@ -105,6 +105,7 @@ export default function ProfilePage() {
 
         <SectionTitle>More</SectionTitle>
         <Card className="divide-y divide-border overflow-hidden">
+          <ListRow href="/checkin" icon={<Camera className="h-5 w-5" />} title="Weekly check-in" subtitle="Weight and photos, compared week to week" right={<ChevronRight className="h-4 w-4 text-muted" />} />
           <ListRow href="/progress" icon={<LineChart className="h-5 w-5" />} title="Stats & records" subtitle="Charts, muscles, personal records, body" right={<ChevronRight className="h-4 w-4 text-muted" />} />
           <ListRow href="/programs" icon={<LayoutTemplate className="h-5 w-5" />} title="Routine library" right={<ChevronRight className="h-4 w-4 text-muted" />} />
           <ListRow href="/settings" icon={<Settings className="h-5 w-5" />} title="Settings, backup & import" right={<ChevronRight className="h-4 w-4 text-muted" />} />

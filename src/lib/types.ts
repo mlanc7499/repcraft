@@ -164,6 +164,44 @@ export interface ProgressPhoto {
   updatedAt: number;
 }
 
+export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
+
+/** One thing eaten. kcal and grams are as logged (an AI estimate the person accepted, or their own numbers). */
+export interface FoodEntry {
+  id: string;
+  /** Local calendar day, YYYY-MM-DD. */
+  day: string;
+  meal: MealSlot;
+  name: string;
+  portion?: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  source: "ai" | "manual";
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** A weekly check-in: weight plus up to three progress photos (stored in the photos table). */
+export interface CheckIn {
+  id: string;
+  date: number;
+  weightKg?: number | null;
+  photoIds: string[];
+  note?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Which habits were ticked off on a day. id is the day (YYYY-MM-DD). */
+export interface HabitDay {
+  id: string;
+  done: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface LocalBackup {
   id: string;
   createdAt: number;

@@ -11,10 +11,12 @@
  */
 
 import { isPushEndpoint, type PushSubscriptionJSON } from "./webpush";
+import { allowAiRequest, cleanMessages, estimateMeal } from "./meal-ai";
 export { PushTimer } from "./push-timer";
 
 export interface Env {
   DB: D1Database;
+  AI: Ai;
   ALLOWED_ORIGINS: string;
   PUSH_TIMER: DurableObjectNamespace<import("./push-timer").PushTimer>;
   VAPID_PUBLIC_KEY: string;
@@ -26,7 +28,7 @@ export interface Env {
 
 const MAX_REST_MS = 2 * 3600 * 1000;
 
-const KINDS = new Set(["workout", "routine", "folder", "exercise", "measurement", "photo", "profile", "settings"]);
+const KINDS = new Set(["workout", "routine", "folder", "exercise", "measurement", "photo", "profile", "settings", "food", "checkin", "habitday"]);
 const PBKDF2_ITERATIONS = 100_000; // the maximum Workers' WebCrypto allows
 const MAX_RECORD_BYTES = 1_900_000; // D1 values are limited to 2 MB
 const MAX_CHANGES = 200;
@@ -256,6 +258,21 @@ async function pushCancel(req: Request, env: Env) {
   return { ok: true };
 }
 
+// ---------- AI meal estimates (no account needed) ----------
+async function mealEstimate(req: Request, env: Env) {
+  const allowed = env.ALLOWED_ORIGINS.split(",").map((x) => x.trim());
+  if (!allowed.includes(req.headers.get("Origin") ?? "")) throw new HttpError(403, "Not allowed.");
+  const b = await body<{ messages?: unknown; image?: unknown }>(req);
+  const messages = cleanMessages(b.messages);
+  if (!messages.length) throw new HttpError(400, "Say what you ate.");
+  const image = typeof b.image === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(b.image) ? b.image : null;
+  if (image && image.length > 1_500_000) throw new HttpError(413, "That photo is too large.");
+  const gate = await allowAiRequest(env, req.headers.get("CF-Connecting-IP") ?? "unknown");
+  if (!gate.ok) throw new HttpError(429, gate.reason!);
+  try { return await estimateMeal(env, messages, image); }
+  catch (e) { throw new HttpError(502, (e as Error).message); }
+}
+
 async function route(req: Request, env: Env): Promise<unknown> {
   const url = new URL(req.url);
   const p = url.pathname.replace(/\/+$/, "");
@@ -267,6 +284,7 @@ async function route(req: Request, env: Env): Promise<unknown> {
   if (m === "GET" && p === "/v1/push/key") return { publicKey: env.VAPID_PUBLIC_KEY };
   if (m === "POST" && p === "/v1/push/schedule") return pushSchedule(req, env);
   if (m === "POST" && p === "/v1/push/cancel") return pushCancel(req, env);
+  if (m === "POST" && p === "/v1/ai/meal") return mealEstimate(req, env);
   const a = await auth(req, env);
   if (m === "GET" && p === "/v1/me") return { username: a.username };
   if (m === "POST" && p === "/v1/logout") {

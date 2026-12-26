@@ -1,5 +1,9 @@
 "use client";
-import { Timer } from "lucide-react";
+import * as React from "react";
+import { toast } from "sonner";
+import { Bell, Timer } from "lucide-react";
+import { useSettings } from "@/store/settings";
+import { bookCurrentRest, enableRestNotifications, notifySupport } from "@/lib/notify";
 import { useNow } from "@/lib/hooks";
 import { remainingSeconds, useRestTimer } from "@/store/timer";
 import { formatClock } from "@/lib/units";
@@ -10,6 +14,15 @@ import { cn } from "@/lib/utils";
 export function RestTimerBar({ className }: { className?: string }) {
   const { endsAt, total, adjust, skip } = useRestTimer();
   const now = useNow(250, !!endsAt);
+  const notifyOn = useSettings((s) => s.restNotifications);
+  const [canAsk, setCanAsk] = React.useState(false);
+  React.useEffect(() => { setCanAsk(notifySupport() === "ok" && localStorage.getItem("repcraft-notify-asked") !== "1"); }, []);
+  const askNotify = async () => {
+    localStorage.setItem("repcraft-notify-asked", "1");
+    setCanAsk(false);
+    try { await enableRestNotifications(); bookCurrentRest(); toast.success("You'll get a notification when rest ends, even with the phone locked."); }
+    catch (e) { toast.error((e as Error).message); }
+  };
   const rem = remainingSeconds(endsAt, now);
   if (!endsAt || rem <= 0) return null;
   const pct = total > 0 ? Math.min(100, ((total - rem) / total) * 100) : 0;
@@ -22,6 +35,9 @@ export function RestTimerBar({ className }: { className?: string }) {
             <Timer className="h-5 w-5 text-accent" />
             <div className="min-w-16 text-[22px] font-bold tabular" aria-live="polite" data-testid="rest-remaining">{formatClock(rem)}</div>
             <div className="flex-1" />
+            {!notifyOn && canAsk && (
+              <button aria-label="Notify me when rest ends" className="grid h-10 w-10 place-items-center rounded-xl bg-surface-2 text-accent" onClick={askNotify} data-testid="rest-notify-ask"><Bell className="h-4 w-4" /></button>
+            )}
             <button className="h-10 rounded-xl bg-surface-2 px-3 text-sm font-semibold" onClick={() => { haptic(); adjust(-15); }}>-15</button>
             <button className="h-10 rounded-xl bg-surface-2 px-3 text-sm font-semibold" onClick={() => { haptic(); adjust(15); }}>+15</button>
             <button className="h-10 rounded-xl bg-accent px-4 text-sm font-semibold text-white" onClick={() => { haptic(); skip(); }}>Skip</button>

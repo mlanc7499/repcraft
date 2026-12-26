@@ -21,6 +21,9 @@ unit setting never rewrites stored data and never loses precision.
 | `measurements` | `id` | type, date, `[type+date]` | Body weight, body fat % and tape measurements. |
 | `photos` | `id` | date | Progress photos stored as `Blob`s (resized to max 1440 px JPEG on input). |
 | `backups` | `id` | createdAt | Automatic local snapshots (full JSON backup objects). The newest 7 are kept. |
+| `foods` | Food log entries: day (`YYYY-MM-DD`, local), meal, name, portion, kcal and protein/carbs/fat grams, `source` (`ai` or `manual`). Indexed by `day`. Added in v3. |
+| `checkins` | Weekly check-ins: date, body weight, the ids of their photos (in `photos`), note. Added in v3. |
+| `habitDays` | One row per day (`id` = `YYYY-MM-DD`) with the habits ticked by hand. Protein and calorie ticks are worked out from `foods`, not stored. Added in v3. |
 | `kv` | `key` | – | Small documents: `profile`, `schedule` (weekday → routineId), `exerciseSeedVersion`, `lastAutoBackup`. |
 
 ### localStorage keys

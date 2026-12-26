@@ -63,19 +63,59 @@ function post(path: string, body: unknown) {
 }
 const cancel = (endpoint: string) => post("/v1/push/cancel", { endpoint });
 
-let pending = false;
-function onVisibility() {
+/*
+ * When the notification is booked: as soon as a rest starts (the phone is in your hand and online,
+ * so the request gets through), and again on leaving the app in case the time changed. While you're
+ * looking at the app it's cancelled just before the rest ends, so you're never pinged on top of the
+ * in-app timer; leaving the app again books it again.
+ */
+let booked: number | null = null;
+let guard: ReturnType<typeof setTimeout> | null = null;
+const visible = () => document.visibilityState === "visible";
+const subIfOn = () => (useSettings.getState().restNotifications ? savedSubscription() : null);
+
+function book(endsAt: number, label: string) {
+  const sub = subIfOn();
+  if (!sub?.endpoint || endsAt - Date.now() < 1500) return;
+  booked = endsAt;
+  void post("/v1/push/schedule", { subscription: sub, at: endsAt, title: "Rest is over", body: label ? `${label}: time for your next set.` : "Time for your next set." });
+}
+function unbook() {
   const sub = savedSubscription();
-  if (!sub?.endpoint || !useSettings.getState().restNotifications) return;
+  if (guard) { clearTimeout(guard); guard = null; }
+  if (booked === null || !sub?.endpoint) { booked = null; return; }
+  booked = null;
+  void cancel(sub.endpoint);
+}
+/** While the app is on screen, drop the notification ~2 s before the rest ends. */
+function armGuard(endsAt: number) {
+  if (guard) clearTimeout(guard);
+  guard = setTimeout(() => { guard = null; if (visible() && booked !== null) unbook(); }, Math.max(0, endsAt - Date.now() - 2500));
+}
+
+function onTimer(endsAt: number | null, label: string) {
+  if (!subIfOn()) return;
+  if (!endsAt) { unbook(); return; }
+  if (booked !== endsAt) book(endsAt, label);
+  if (visible()) armGuard(endsAt);
+}
+
+function onVisibility() {
+  if (!subIfOn()) return;
+  const { endsAt, label } = useRestTimer.getState();
   if (document.visibilityState === "hidden") {
-    const { endsAt, label } = useRestTimer.getState();
-    if (!endsAt || endsAt - Date.now() < 1500) return;
-    pending = true;
-    void post("/v1/push/schedule", { subscription: sub, at: endsAt, title: "Rest is over", body: label ? `${label}: time for your next set.` : "Time for your next set." });
-  } else if (pending) {
-    pending = false;
-    void cancel(sub.endpoint);
+    if (guard) { clearTimeout(guard); guard = null; }
+    if (endsAt && booked !== endsAt) book(endsAt, label);
+  } else if (booked !== null) {
+    unbook();
   }
+}
+
+/** After turning notifications on mid-rest: book the rest that's already running. */
+export function bookCurrentRest() {
+  const { endsAt, label } = useRestTimer.getState();
+  booked = null;
+  onTimer(endsAt, label);
 }
 
 let started = false;
@@ -84,4 +124,5 @@ export function startRestNotifications() {
   started = true;
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pagehide", () => { if (document.visibilityState !== "hidden") return; onVisibility(); });
+  useRestTimer.subscribe((s, prev) => { if (s.endsAt !== prev.endsAt) onTimer(s.endsAt, s.label); });
 }

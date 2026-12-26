@@ -6,7 +6,7 @@ import { Toaster, toast } from "sonner";
 import { startUpdateWatch } from "@/lib/updates";
 import { repairOtherMuscles } from "@/lib/relink";
 import { UpdateBar } from "@/components/update-bar";
-import { ChartNoAxesColumn, Dumbbell, House, UserRound, ChevronUp } from "lucide-react";
+import { ChartNoAxesColumn, Dumbbell, House, UserRound, ChevronUp, Apple } from "lucide-react";
 import { useStore } from "zustand";
 import { ensureSeeded } from "@/lib/repo";
 import { maybeAutoBackup } from "@/lib/backup";
@@ -28,6 +28,7 @@ import { cn, BASE_PATH } from "@/lib/utils";
 const TABS = [
   { href: "/", label: "Home", icon: House, match: (p: string) => p === "/" || p.startsWith("/workouts") },
   { href: "/workout", label: "Workout", icon: Dumbbell, match: (p: string) => p.startsWith("/workout") && !p.startsWith("/workouts") || p.startsWith("/routine") || p.startsWith("/programs") || p.startsWith("/exercise") },
+  { href: "/food", label: "Food", icon: Apple, match: (p: string) => p.startsWith("/food") },
   { href: "/progress", label: "Stats", icon: ChartNoAxesColumn, match: (p: string) => p.startsWith("/progress") || p.startsWith("/statistics") },
   { href: "/profile", label: "Profile", icon: UserRound, match: (p: string) => p.startsWith("/profile") || p.startsWith("/settings") || p.startsWith("/social") },
 ];
@@ -56,7 +57,7 @@ function useAppearance() {
 function BottomNav({ path }: { path: string }) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-nav pb-safe backdrop-blur-xl" aria-label="Main">
-      <div className="mx-auto grid h-[56px] max-w-lg grid-cols-4">
+      <div className="mx-auto grid h-[56px] max-w-lg grid-cols-5">
         {TABS.map((t) => {
           const active = t.match(path);
           const Icon = t.icon;
