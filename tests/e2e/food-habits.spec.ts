@@ -121,12 +121,14 @@ test("habits: tick, streak, protein ticks itself from the food log; settings swi
   await page.getByTestId("food-name").fill("Chicken");
   await page.getByTestId("food-protein").fill("130");
   await page.getByTestId("food-save").click();
+  await expect(page.getByTestId("protein-eaten")).toContainText("130");
   await page.goto("/");
   await expect(page.getByTestId("habit-protein")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("habit-streak")).toHaveText("2 days");
   // Switch water off in Settings: it leaves the card.
   await page.goto("/settings/");
   await page.getByTestId("habit-toggle-water").click();
+  await expect(page.getByTestId("habit-toggle-water")).not.toBeChecked();
   await page.goto("/");
   await expect(page.getByTestId("habit-water")).toHaveCount(0);
 });
