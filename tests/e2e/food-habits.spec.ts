@@ -114,6 +114,7 @@ test("habits: tick, streak, protein ticks itself from the food log; settings swi
   await page.getByTestId("habit-water").click();
   await page.getByTestId("habit-steps").click();
   await expect(page.getByTestId("habit-water")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("habit-steps")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("habit-streak")).toHaveText("1 day");
   // Protein target is 125 g (25% of 2000 kcal without a weight). Log it.
   await page.goto("/food/");
